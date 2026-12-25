@@ -1,0 +1,5 @@
+*.o
+*.d
+source/firmware
+source/firmware.bin
+source/MIKA_v*.bin

@@ -1,0 +1,271 @@
+/* Copyright 2023 Dual Tachyon
+ * https://github.com/DualTachyon
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *     Unless required by applicable law or agreed to in writing, software
+ *     distributed under the License is distributed on an "AS IS" BASIS,
+ *     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *     See the License for the specific language governing permissions and
+ *     limitations under the License.
+ */
+
+#include <string.h>
+#include "app/radio.h"
+#include "driver/bk4819.h"
+#include "driver/delay.h"
+#include "driver/key.h"
+#include "driver/pins.h"
+#include "driver/serial-flash.h"
+#include "helper/dtmf.h"
+#include "misc.h"
+#include "radio/channels.h"
+#include "radio/scheduler.h"
+#include "radio/hardware.h"
+#include "radio/settings.h"
+#include "task/keyaction.h"
+#include "task/scanner.h"
+#include "ui/gfx.h"
+#include "ui/helper.h"
+#include "ui/theme.h"
+
+Calibration_t gCalibration;
+char gDeviceName[16];
+gSettings_t gSettings;
+char WelcomeString[32];
+uint32_t gFrequencyStep = 25;
+gExtendedSettings_t gExtendedSettings;
+
+static void RestoreCalibration(void)
+{
+	SFLASH_Read(gFlashBuffer, 0x3C0000, 0x1000);
+	SFLASH_Update(gFlashBuffer, 0x3BF000, 0x1000);
+}
+
+void SETTINGS_BackupCalibration(void)
+{
+	SFLASH_Read(gFlashBuffer, 0x3BF000, 0x1000);
+	SFLASH_Update(gFlashBuffer, 0x3C0000, 0x1000);
+}
+
+void SETTINGS_LoadCalibration(void)
+{
+	// EXIT and the upper side key while switching on: the copy of the calibration
+	if (!gpio_input_data_bit_read(GPIOF, BOARD_GPIOF_KEY_SIDE1) && KEY_GetButton() == KEY_EXIT) {
+		RestoreCalibration();
+	}
+
+	SFLASH_Read(&gCalibration, 0x3BF000, 0x20);
+	if (gCalibration._0x00 != 0x9A) {
+		SFLASH_Read(&gCalibration, 0x3C0000, 0x20);
+		if (gCalibration._0x00 == 0x9A) {
+			RestoreCalibration();
+		} else {
+			// Nothing to work with. Both lights on, and only the update mode is left
+			gpio_bits_set(GPIOA, BOARD_GPIOA_LED_RED);
+			gpio_bits_set(GPIOA, BOARD_GPIOA_LED_GREEN);
+			while (1) {
+			}
+		}
+	}
+}
+
+// The first start of MIKA: nothing that another firmware left behind decides how it works.
+// Channels, VFO frequencies, contacts, band permissions and calibration stay
+static void FirstStart(void)
+{
+	SFLASH_Erase(0x3D5);	// nothing else is in there
+	memset(&gExtendedSettings, 0, sizeof(gExtendedSettings));
+	gExtendedSettings.ScanResume = 1;
+	gExtendedSettings.ScanAll = 1;
+	gExtendedSettings.AmFixEnabled = 1;
+	gExtendedSettings.MicGainLevel = 19;
+	gExtendedSettings.SqRSSIBase = 0x5E;
+	gExtendedSettings.SqNoiseBase = 0x44;
+	gExtendedSettings.SqGlitchBase = 0x11;
+	gExtendedSettings.SqMode = 3;
+	gExtendedSettings.ScanDelay = 35;
+	gExtendedSettings.Magic = MIKA_MAGIC;
+
+	if (gSettings.Squelch == 0) {
+		gSettings.Squelch = 3;
+	}
+	if (gSettings.TimeoutTimer == 0) {
+		gSettings.TimeoutTimer = 14;	// 3 minutes
+	}
+	gSettings.KeyBeep = 1;
+	gSettings.VoicePrompt = 0;
+	gSettings.StartupRingTone = 1;
+	gSettings.DisplayLogo = 1;
+	gSettings.DisplayLabel = 1;
+	gSettings.DisplayVoltage = 1;
+	gSettings.RogerBeep = 0;
+	gSettings.TxPriority = 0;
+	gSettings.DualDisplay = 1;
+	gSettings.NoaaAlarm = 0;
+	gSettings.RepeaterMode = 0;
+	gSettings.DualStandby = 1;
+	gSettings.Lock = 0;
+	gSettings.Vox = 0;
+	gSettings.Unused6 = 0;
+	gSettings.Unused7 = 0;
+	gSettings._0x3C = 0;
+	SetDefaultKeyShortcuts(true);	// saves everything
+}
+
+static uint8_t Within(uint8_t Value, uint8_t Max, uint8_t Otherwise)
+{
+	return Value > Max ? Otherwise : Value;
+}
+
+// Everything that picks a line from a table, whoever wrote it: a damaged or foreign value must not lead anywhere else
+static void Tidy(void)
+{
+	uint8_t i;
+
+	gSettings.Squelch = Within(gSettings.Squelch, 9, 3);
+	gSettings.VoxLevel = Within(gSettings.VoxLevel, 9, 5);
+	gSettings.VoxDelay = Within(gSettings.VoxDelay, 9, 5);
+	gSettings.FrequencyStep = Within(gSettings.FrequencyStep, 14, 6);
+	gSettings.DisplayTimer = Within(gSettings.DisplayTimer, 42, 0);
+	gSettings.LockTimer = Within(gSettings.LockTimer, 42, 0);
+	gSettings.TimeoutTimer = Within(gSettings.TimeoutTimer, 42, 14);
+	gSettings.RepeaterMode = Within(gSettings.RepeaterMode, 2, 0);
+	if (gSettings.FmFrequency < 640 || gSettings.FmFrequency > 1080) {
+		gSettings.FmFrequency = 1000;
+	}
+	for (i = 0; i < 2; i++) {
+		if (gSettings.VfoChNo[i] > 998) {
+			gSettings.VfoChNo[i] = 0;
+		}
+	}
+	for (i = 0; i < 4; i++) {
+		if (gSettings.PresetChannels[i] > 998) {
+			gSettings.PresetChannels[i] = 0;
+		}
+		gSettings.Actions[i] = Within(gSettings.Actions[i], ACTIONS_COUNT - 1, ACTION_NONE);
+	}
+	for (i = 0; i < sizeof(gExtendedSettings.KeyShortcut); i++) {
+		gExtendedSettings.KeyShortcut[i] = Within(gExtendedSettings.KeyShortcut[i], ACTIONS_COUNT - 1, ACTION_NONE);
+	}
+	gExtendedSettings.Theme = Within(gExtendedSettings.Theme, THEME_COUNT - 1, 0);
+	gExtendedSettings.ScanDelay = Within(gExtendedSettings.ScanDelay, 61, 35);
+	gExtendedSettings.MicGainLevel = Within(gExtendedSettings.MicGainLevel, 31, 19);
+	if (gExtendedSettings.ScanResume == 0) {
+		gExtendedSettings.ScanResume = 1;
+	}
+
+	gDTMF_Settings.Delay = Within(gDTMF_Settings.Delay, 20, 3);
+	gDTMF_Settings.Interval = Within(gDTMF_Settings.Interval, 17, 5);
+	gDTMF_Settings.Mode = Within(gDTMF_Settings.Mode, 3, 0);
+	gDTMF_Settings.Select = Within(gDTMF_Settings.Select, 15, 0);
+}
+
+void SETTINGS_LoadSettings(void)
+{
+	uint16_t i;
+
+	SFLASH_Read(WelcomeString, 0x3C1000, sizeof(WelcomeString));
+	SFLASH_Read(gDeviceName, 0x3C1020, sizeof(gDeviceName));
+	SFLASH_Read(&gSettings, 0x3C1030, sizeof(gSettings));
+	SFLASH_Read(&gDTMF_Settings, 0x3C9D20, sizeof(gDTMF_Settings));
+	SFLASH_Read(&gDTMF_Contacts, 0x3C9D30, sizeof(gDTMF_Contacts));
+	SFLASH_Read(&gExtendedSettings, 0x3D5000, sizeof(gExtendedSettings));
+	if (gExtendedSettings.Magic != MIKA_MAGIC) {
+		FirstStart();
+	}
+	// The rest of that block is empty, unless another firmware used it
+	SFLASH_Read(gFlashBuffer, 0x3D5000, 0x1000);
+	for (i = sizeof(gExtendedSettings); i < 0x1000; i++) {
+		if (gFlashBuffer[i] != 0xFF) {
+			SFLASH_Erase(0x3D5);
+			SETTINGS_SaveGlobals();
+			break;
+		}
+	}
+	Tidy();
+
+	gFrequencyStep = FREQUENCY_GetStep(gSettings.FrequencyStep);
+
+	UI_SetColors();
+
+	gSettings.bEnableDisplay = 1;
+}
+
+static bool bPending;
+
+void SETTINGS_SaveGlobals(void)
+{
+	bPending = false;
+	SFLASH_Update(&gSettings, 0x3C1030, sizeof(gSettings));
+	SFLASH_Update(&gExtendedSettings, 0x3D5000, sizeof(gExtendedSettings));
+}
+
+// For what changes with every key press: once, when the keys rest
+void SETTINGS_SaveLater(void)
+{
+	bPending = true;
+	gSaveTimer = 1500;
+}
+
+void Task_SaveSettings(void)
+{
+	if (gSaveTimer == 0 && gRadioMode != RADIO_MODE_TX) {
+		CHANNELS_FlushVfo();
+		if (bPending) {
+			SETTINGS_SaveGlobals();
+		}
+	}
+}
+
+void SETTINGS_SaveState(void)
+{
+	gScannerMode = false;
+	gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_GREEN);
+	SCANNER_Countdown = 0;
+	if (WORKMODE(gSettings.CurrentVfo)) {
+		SETTINGS_SaveGlobals();
+	} else {
+		CHANNELS_SaveChannel(gSettings.CurrentVfo ? 1000 : 999, &gVfoState[gSettings.CurrentVfo]);
+	}
+	UI_DrawScan();
+}
+
+void SETTINGS_SaveDTMF(void)
+{
+	SFLASH_Update(&gDTMF_Settings, 0x3C9D20, sizeof(gDTMF_Settings));
+}
+
+// Settings as on the first start. Channels, band permissions and what the VFOs show stay
+void SETTINGS_FactoryReset(void)
+{
+	const gSettings_t Old = gSettings;
+
+	memset(&gSettings, 0, sizeof(gSettings));
+	memcpy(gSettings.BandInfo, Old.BandInfo, sizeof(Old.BandInfo));
+	memcpy(gSettings.PresetChannels, Old.PresetChannels, sizeof(Old.PresetChannels));
+	memcpy(gSettings.VfoChNo, Old.VfoChNo, sizeof(Old.VfoChNo));
+	gSettings.WorkMode = Old.WorkMode;
+	gSettings.WorkModeB = Old.WorkModeB;
+	gSettings.CurrentVfo = Old.CurrentVfo;
+	gSettings.bEnableDisplay = 1;
+	gSettings.SaveMode = 1;
+	gSettings.TailTone = 1;
+	gSettings.FrequencyStep = 3;	// 5 kHz
+	gSettings.VoxLevel = 5;
+	gSettings.VoxDelay = 5;
+	gSettings.ToneFrequency = 1750;
+	gSettings.FmFrequency = 1000;
+	FirstStart();
+}
+
+void SETTINGS_SaveDeviceName(void)
+{
+	SFLASH_Update(gDeviceName, 0x3C1020, sizeof(gDeviceName));
+}
+
+
