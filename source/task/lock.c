@@ -15,6 +15,7 @@
  */
 
 #include "app/lock.h"
+#include "app/menu.h"
 #include "helper/helper.h"
 #include "misc.h"
 #include "radio/settings.h"
@@ -25,6 +26,13 @@ volatile uint32_t gLockTimer;
 void Task_CheckLockScreen(void)
 {
 	uint16_t Timer;
+
+	if (gScreenMode == SCREEN_MENU || gScreenMode == SCREEN_SETTING) {
+		if (gLockTimer >= 20000) {	// no key for 20 seconds
+			MENU_Close();
+		}
+		return;
+	}
 
 	Timer = TIMER_Calculate(gSettings.LockTimer);
 	if (gSettings.LockTimer == 0 || gSettings.Lock || gScreenMode != SCREEN_MAIN || gEnableLocalAlarm || gScannerMode || gDTMF_InputMode || gReceptionMode) {

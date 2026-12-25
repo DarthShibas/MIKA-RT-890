@@ -115,6 +115,7 @@ void MENU_SetMaxCssValues(void);
 void MENU_AcceptSetting(void);
 void MENU_DrawSetting(void);
 void MENU_Redraw(bool bFlag);
+void MENU_Close(void);
 void MENU_KeyHandler(uint8_t Key);
 void MENU_Next(uint8_t Key);
 void MENU_SettingKeyHandler(uint8_t Key);

@@ -122,7 +122,7 @@ static const char Menu[][14] = {
 	"CH In List 6  ",
 	"CH In List 7  ",
 	"CH In List 8  ",
-	"List To Scan  ",
+	"Scan List     ",
 	"List Name     ",
 	"Scan This CH  ",
 	"Standby Screen",
@@ -1171,6 +1171,27 @@ void MENU_Redraw(bool bClear)
 	MENU_PlayAudio(gMenuIndex);
 }
 
+// Back to the main screen. A change that wasn't confirmed is dropped
+void MENU_Close(void)
+{
+	if (gScreenMode == SCREEN_MENU) {
+		gMenuIndex = (gMenuIndex + gSettingIndex) % gSettingsCount;
+	} else {
+		T9State = 0;
+		gCursorEnabled = false;
+		if (gTheme != gExtendedSettings.Theme) {
+			UI_SetColors();
+			DrawStatusBar();
+		}
+	}
+	gScreenMode = SCREEN_MAIN;
+	gInputBoxWriteIndex = 0;
+	if (gRadioMode != RADIO_MODE_RX) {
+		RADIO_Tune(gSettings.CurrentVfo);
+	}
+	UI_DrawMain(false);
+}
+
 void MENU_KeyHandler(uint8_t Key)
 {
 	switch (Key) {
@@ -1197,13 +1218,7 @@ void MENU_KeyHandler(uint8_t Key)
 		break;
 
 	case KEY_EXIT:
-		gMenuIndex = (gMenuIndex + gSettingIndex) % gSettingsCount;
-		gScreenMode = SCREEN_MAIN;
-		gInputBoxWriteIndex = 0;
-		if (gRadioMode != RADIO_MODE_RX) {
-			RADIO_Tune(gSettings.CurrentVfo);
-		}
-		UI_DrawMain(false);
+		MENU_Close();
 		BEEP_Play(440, 4, 80);
 		break;
 
