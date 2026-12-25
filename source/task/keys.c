@@ -21,6 +21,7 @@
 #include "driver/audio.h"
 #include "driver/beep.h"
 #include "driver/key.h"
+#include "driver/pins.h"
 #include "helper/dtmf.h"
 #include "helper/helper.h"
 #include "helper/inputbox.h"
@@ -33,6 +34,7 @@
 #include "task/lock.h"
 	#include "task/noaa.h"
 #include "task/screen.h"
+#include "task/vox.h"
 #include "ui/dialog.h"
 #include "ui/gfx.h"
 #include "ui/helper.h"
@@ -95,6 +97,14 @@ static void MAIN_KeyHandler(KEY_t Key)
 		return;
 	}
 
+	if (gScannerMode && gRadioMode == RADIO_MODE_RX && (Key == KEY_MENU || Key == KEY_EXIT)) {
+		// Stay with the station that is being heard
+		SETTINGS_SaveState();
+		gpio_bits_set(GPIOA, BOARD_GPIOA_LED_GREEN);
+		BEEP_Play(740, 3, 80);
+		return;
+	}
+
 	switch (Key) {
 	case KEY_0: case KEY_1: case KEY_2: case KEY_3:
 	case KEY_4: case KEY_5: case KEY_6: case KEY_7:
@@ -124,7 +134,6 @@ static void MAIN_KeyHandler(KEY_t Key)
 				gVfoState[gSettings.CurrentVfo].RX.Frequency = gScanLastRxFreqOrChannel;
 			}
 			RADIO_Tune(gSettings.CurrentVfo);
-			UI_DrawVfo(gSettings.CurrentVfo);
 			SETTINGS_SaveState();
 			return;
 		}
@@ -199,7 +208,6 @@ static void MAIN_KeyHandler(KEY_t Key)
 				gVfoState[gSettings.CurrentVfo].RX.Frequency = gScanStartFreqOrChannel;
 			}
 			RADIO_Tune(gSettings.CurrentVfo);
-			UI_DrawVfo(gSettings.CurrentVfo);
 			SETTINGS_SaveState();
 			return;
 		}
@@ -234,13 +242,27 @@ static void MAIN_KeyHandler(KEY_t Key)
 			} else {
 				BEEP_Play(440, 4, 80);
 			}
+		} else if (gFM_Mode == FM_MODE_PLAY) {
+			FM_Disable(false);
+			BEEP_Play(440, 4, 80);
+		} else {	// seeking: only that stops
+			FM_Play();
+			BEEP_Play(440, 4, 80);
 		}
 		break;
 
 	case KEY_STAR:
+		if (gFM_Mode == FM_MODE_PLAY) {
+			BEEP_Play(740, 2, 100);
+			FM_NextPreset(false);
+		}
 		break;
 
 	case KEY_HASH:
+		if (gFM_Mode == FM_MODE_PLAY) {
+			BEEP_Play(740, 2, 100);
+			FM_NextPreset(true);
+		}
 		if (gFM_Mode < FM_MODE_PLAY) {
 			gFrequencyReverse = false;
 			RADIO_CancelMode();
@@ -293,6 +315,7 @@ static void HandlerShort(KEY_t Key)
 
 	if (gScreenMode == SCREEN_NOAA && !gSettings.Lock) {
 		if (Key == KEY_UP || Key == KEY_DOWN) {
+			gAlertTimer = 0;
 			CHANNELS_NextNOAA(Key);
 			NOAA_NextChannelCountdown = 10000;
 			BEEP_Play(740, 2, 100);
@@ -335,7 +358,7 @@ static void HandlerLong(KEY_t Key)
 
 	bBeep740 = true;
 	if (!gReceptionMode
-			&& ( gFM_Mode == FM_MODE_OFF || Key == KEY_0 || Key == KEY_HASH || Key == KEY_UP || Key == KEY_DOWN)
+			&& ( gFM_Mode == FM_MODE_OFF || Key == KEY_0 || Key == KEY_STAR || Key == KEY_HASH || Key == KEY_UP || Key == KEY_DOWN)
 	) {
 		SCREEN_TurnOn();
 		if (gScreenMode == SCREEN_MAIN) {
@@ -394,6 +417,10 @@ static void HandlerLong(KEY_t Key)
 				break;
 
 			case KEY_STAR:
+				if (gFM_Mode != FM_MODE_OFF) {
+					bBeep740 = FM_TogglePreset();
+					break;
+				}
 				KeypressAction(gExtendedSettings.KeyShortcut[10]);
 				break;
 
@@ -472,6 +499,9 @@ void Task_CheckKeyPad(void)
 			KEY_CurrentKey = KEY_NONE;
 		} else {
 			KEY_CurrentKey = Key;
+			if (KEY_KeyCounter > 10) {
+				VOX_Stop(3000);		// any key takes the radio back from VOX
+			}
 			if (KEY_KeyCounter > 10 && gRadioMode == RADIO_MODE_TX && !gEnableLocalAlarm && !gDTMF_Playing) {
 				gDTMF_Playing = true;
 				DTMF_PlayTone(Key);

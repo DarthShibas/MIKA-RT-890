@@ -1,24 +1,38 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v2.1 for the Radtel RT-890
+# MIKA v2.2 for the Radtel RT-890
 
-Free, open-source firmware for the Radtel RT-890 with a colorful screen and nine themes. It replaces whatever firmware is on
+Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
 
-**Tested in an emulator only, not yet on a real radio. Use at your own risk and make the full backup first.**
+**New versions are tested in an emulator before they are published. Use at your own risk and make the full backup first.**
 For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen and need different firmware.
 
-![Every theme: start picture, receiving, transmitting, theme menu](images/screens.png)
+![Every theme: start picture, receiving; the standby screen; the spectrum](images/screens.png)
 
 ## What's in it
-- Nine themes in menu 42: Sunset, Amber, Green, Halloween, Shiba Inu, Christmas, Neon, Arctic and Night Red.
-  Night Red shows nothing but red and black, flashlight included
+- Twelve themes in menu 42: Default, Spring, Summer, Autumn, Winter, Sunset, Neon, Halloween, Holidays, Shiba Inu, Night Red
+  and Night Green. The night themes show nothing but red or green on black, flashlight included
+- A very dim white-on-black standby screen when the backlight goes off (menu 83)
 - Its own start picture for each theme, with your start-up text under it
 - The VFO that is receiving turns green, the one transmitting turns red, with a signal meter and a live microphone meter
 - Transmits right after installing. If it can't, the screen says why
 - The seven US weather channels, FM radio, spectrum and waterfall, scan lists, AM, LSB and USB receive
 - Receive only below 136 MHz, above 560 MHz and on the weather channels
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
+
+## Changes in 2.2
+- VOX can't lock you out any more: a key ends it, it isn't set off by the radio's own speaker, and it adapts to steady noise
+- Scanning takes only channels marked Scan. EXIT or MENU on a signal stays on that station
+- FM radio: tunes reliably (it could end up on another frequency with static). 30 stations with names: `*` and `#` go through
+  them, holding `*` adds or removes one, EXIT leaves FM. The name is at the top right; the radio's FM chip has no RDS
+- The weather watch (menu 41) opens for a real alert tone only, at least 1.2 seconds of 1050 Hz, and stays on that station
+- Spectrum: `2` and `5` choose a band and the view stays in it; UP and DOWN go to the next signal, tune to its middle and play it.
+  Wide bands are searched page by page
+- Scan lists have names (menu 81); menu 82 marks a channel for scanning
+- Menu 70 resets the settings or, after a second question, the entire radio
+- Menu 14 saves channels outside the US amateur bands as receive only. The CPS can change that
+- Settings are now in the part a computer reads and writes, so the CPS has all of them. Those of 2.1 are taken over
 
 ## Changes in 2.1
 - The key beep no longer talks to the radio chip from a timer, where it could cut into another command
@@ -34,13 +48,13 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 - Removed: remote disabling over DTMF, the factory's test modes at switch-on, and all code that wasn't used
 
 ## Install
-**On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 1.6 has MIKA built in. Choose **Radtel RT-890**, open
-its **Firmware** tab, make the full backup, then choose **Install MIKA v2.1**. The update mode is: hold both side keys while
+**On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 1.8 has MIKA built in. Choose **Radtel RT-890**, open
+its **Firmware** tab, make the full backup, then choose **Install MIKA v2.2**. The update mode is: hold both side keys while
 switching on.
 
 **In a browser:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.
 
-Menu 71 should then say **MIKA V2.0**. Transmit only where you are licensed to.
+Menu 71 should then say **MIKA V2.2**. Transmit only where you are licensed to.
 
 ## Keys, held down
 | Key | | Key | |

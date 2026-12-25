@@ -93,15 +93,37 @@ void ST7735S_SendU16(uint16_t Data)
 		Data = gRowFore[Row];
 	}
 	Row = (Row + 1) & 127;
-	if (gTheme == THEME_RED) {
-		// As bright as it was, but nothing except red: that spares the eyes in the dark
+	if (gTheme >= THEME_NIGHT) {
+		// As bright as it was, but nothing except one color: that spares the eyes in the dark
 		Data = (((Data & 31) * 2) + ((Data >> 5) & 63) + (Data >> 11)) / 5;
+		if (gTheme == THEME_GREEN) {
+			Data = (Data * 3 / 2) << 5;	// the eye sees green brighter than red
+		}
 	}
 	SendRaw(Data);
 }
 
 void ST7735S_Init(void)
 {
+	// A command, how many bytes follow, the bytes
+	static const uint8_t Setup[] = {
+		ST7735S_CMD_FRMCTR1, 3, 0x05, 0x3C, 0x3C,
+		ST7735S_CMD_FRMCTR2, 3, 0x05, 0x3C, 0x3C,
+		ST7735S_CMD_FRMCTR3, 6, 0x05, 0x3C, 0x3C, 0x05, 0x3C, 0x3C,
+		ST7735S_CMD_INVCTR, 1, 0x03,
+		ST7735S_CMD_PWCTR1, 3, 0x28, 0x08, 0x04,
+		ST7735S_CMD_PWCTR2, 1, 0xC0,
+		ST7735S_CMD_PWCTR3, 2, 0x0D, 0x00,
+		ST7735S_CMD_PWCTR4, 2, 0x8D, 0x2A,
+		ST7735S_CMD_PWCTR5, 2, 0x8D, 0xEE,
+		ST7735S_CMD_VMCTR1, 1, 0x1A,
+		ST7735S_CMD_MADCTL, 1, 0xC8,
+		ST7735S_CMD_GMCTRP1, 16, 0x04, 0x22, 0x07, 0x0A, 0x2E, 0x30, 0x25, 0x2A, 0x28, 0x26, 0x2E, 0x3A, 0x00, 0x01, 0x03, 0x13,
+		ST7735S_CMD_GMCTRN1, 16, 0x04, 0x16, 0x06, 0x0D, 0x2D, 0x26, 0x23, 0x27, 0x27, 0x25, 0x2D, 0x3B, 0x00, 0x01, 0x04, 0x13,
+		ST7735S_CMD_COLMOD, 1, 0x05,
+	};
+	uint8_t i, Count;
+
 	// Not used?
 	//DAT_20001118 = 0xFFFF;
 	//gColorBackground = COLOR_RGB(0, 0, 0);
@@ -118,78 +140,12 @@ void ST7735S_Init(void)
 
 	ST7735S_SendCommand(ST7735S_CMD_SLPOUT);
 	DELAY_WaitMS(120);
-	ST7735S_SendCommand(ST7735S_CMD_FRMCTR1);
-	ST7735S_SendData(0x05);
-	ST7735S_SendData(0x3C);
-	ST7735S_SendData(0x3C);
-	ST7735S_SendCommand(ST7735S_CMD_FRMCTR2);
-	ST7735S_SendData(0x05);
-	ST7735S_SendData(0x3C);
-	ST7735S_SendData(0x3C);
-	ST7735S_SendCommand(ST7735S_CMD_FRMCTR3);
-	ST7735S_SendData(0x05);
-	ST7735S_SendData(0x3C);
-	ST7735S_SendData(0x3C);
-	ST7735S_SendData(0x05);
-	ST7735S_SendData(0x3C);
-	ST7735S_SendData(0x3C);
-	ST7735S_SendCommand(ST7735S_CMD_INVCTR);
-	ST7735S_SendData(0x03);
-	ST7735S_SendCommand(ST7735S_CMD_PWCTR1);
-	ST7735S_SendData(0x28);
-	ST7735S_SendData(0x08);
-	ST7735S_SendData(0x04);
-	ST7735S_SendCommand(ST7735S_CMD_PWCTR2);
-	ST7735S_SendData(0xC0);
-	ST7735S_SendCommand(ST7735S_CMD_PWCTR3);
-	ST7735S_SendData(0x0D);
-	ST7735S_SendData(0x00);
-	ST7735S_SendCommand(ST7735S_CMD_PWCTR4);
-	ST7735S_SendData(0x8D);
-	ST7735S_SendData(0x2A);
-	ST7735S_SendCommand(ST7735S_CMD_PWCTR5);
-	ST7735S_SendData(0x8D);
-	ST7735S_SendData(0xEE);
-	ST7735S_SendCommand(ST7735S_CMD_VMCTR1);
-	ST7735S_SendData(0x1A);
-	ST7735S_SendCommand(ST7735S_CMD_MADCTL);
-	ST7735S_SendData(0xC8);
-	ST7735S_SendCommand(ST7735S_CMD_GMCTRP1);
-	ST7735S_SendData(0x04);
-	ST7735S_SendData(0x22);
-	ST7735S_SendData(0x07);
-	ST7735S_SendData(0x0A);
-	ST7735S_SendData(0x2E);
-	ST7735S_SendData(0x30);
-	ST7735S_SendData(0x25);
-	ST7735S_SendData(0x2A);
-	ST7735S_SendData(0x28);
-	ST7735S_SendData(0x26);
-	ST7735S_SendData(0x2E);
-	ST7735S_SendData(0x3A);
-	ST7735S_SendData(0x00);
-	ST7735S_SendData(0x01);
-	ST7735S_SendData(0x03);
-	ST7735S_SendData(0x13);
-	ST7735S_SendCommand(ST7735S_CMD_GMCTRN1);
-	ST7735S_SendData(0x04);
-	ST7735S_SendData(0x16);
-	ST7735S_SendData(0x06);
-	ST7735S_SendData(0x0D);
-	ST7735S_SendData(0x2D);
-	ST7735S_SendData(0x26);
-	ST7735S_SendData(0x23);
-	ST7735S_SendData(0x27);
-	ST7735S_SendData(0x27);
-	ST7735S_SendData(0x25);
-	ST7735S_SendData(0x2D);
-	ST7735S_SendData(0x3B);
-	ST7735S_SendData(0x00);
-	ST7735S_SendData(0x01);
-	ST7735S_SendData(0x04);
-	ST7735S_SendData(0x13);
-	ST7735S_SendCommand(ST7735S_CMD_COLMOD);
-	ST7735S_SendData(0x05);
+	for (i = 0; i < sizeof(Setup);) {
+		ST7735S_SendCommand(Setup[i]);
+		for (Count = Setup[i + 1], i += 2; Count; Count--) {
+			ST7735S_SendData(Setup[i++]);
+		}
+	}
 	DISPLAY_FillColor(COLOR_BACKGROUND);
 	ST7735S_SendCommand(ST7735S_CMD_DISPON);
 }

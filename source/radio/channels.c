@@ -87,18 +87,32 @@ static const ChannelInfo_t VfoTemplate[2] = {
 const uint32_t NOAA_Frequencies[NOAA_COUNT] = { 16255000, 16240000, 16247500, 16242500, 16245000, 16250000, 16252500 };
 
 uint16_t gFreeChannelsCount;
+uint8_t gListsUsed;
 
-bool CHANNELS_NextChannelMr(uint8_t Key, bool OnlyFromScanlist) {
-	uint16_t startChannel = gSettings.VfoChNo[gSettings.CurrentVfo];
+// Its own mark says whether a channel is scanned at all, the lists which scan it belongs to
+bool CHANNELS_InScan(const ChannelInfo_t *pInfo)
+{
+	return pInfo->ScanAdd && (gExtendedSettings.ScanAll || ((pInfo->IsInscanList >> gExtendedSettings.CurrentScanList) & 1));
+}
+
+bool CHANNELS_NextChannelMr(uint8_t Key, bool OnlyFromScanlist)
+{
+	const uint8_t Vfo = gSettings.CurrentVfo;
+	const uint16_t Start = gSettings.VfoChNo[Vfo];
+
 	do {
 		if (Key == KEY_UP) {
-			gSettings.VfoChNo[gSettings.CurrentVfo] = CHANNELS_GetChannelUp(gSettings.VfoChNo[gSettings.CurrentVfo], gSettings.CurrentVfo);
+			gSettings.VfoChNo[Vfo] = CHANNELS_GetChannelUp(gSettings.VfoChNo[Vfo], Vfo);
 		} else {
-			gSettings.VfoChNo[gSettings.CurrentVfo] = CHANNELS_GetChannelDown(gSettings.VfoChNo[gSettings.CurrentVfo], gSettings.CurrentVfo);
+			gSettings.VfoChNo[Vfo] = CHANNELS_GetChannelDown(gSettings.VfoChNo[Vfo], Vfo);
 		}
-		if (gSettings.VfoChNo[gSettings.CurrentVfo] == startChannel)
-			return false;	// empty list
-	} while (OnlyFromScanlist && !((gVfoState[gSettings.CurrentVfo].IsInscanList >> gExtendedSettings.CurrentScanList) & 1));
+		if (gSettings.VfoChNo[Vfo] == Start) {	// once around
+			if (OnlyFromScanlist && !CHANNELS_InScan(&gVfoState[Vfo])) {
+				return false;
+			}
+			break;
+		}
+	} while (OnlyFromScanlist && !CHANNELS_InScan(&gVfoState[Vfo]));
 	RADIO_Tune(gSettings.CurrentVfo);
 	if (gFM_Mode < FM_MODE_PLAY) {
 	UI_DrawVfo(gSettings.CurrentVfo);
@@ -195,6 +209,7 @@ void CHANNELS_UpdateChannel(void)
 		Channel--;
 		if (!CHANNELS_LoadChannel(Channel, gSettings.CurrentVfo)) {
 			if (gSettings.VfoChNo[gSettings.CurrentVfo] != Channel) {
+				gMonitorMode = false;
 				gSettings.VfoChNo[gSettings.CurrentVfo] = Channel;
 				SETTINGS_SaveGlobals();
 				RADIO_Tune(gSettings.CurrentVfo);
@@ -261,9 +276,13 @@ void CHANNELS_CheckFreeChannels(void)
 	uint16_t i;
 
 	gFreeChannelsCount = 0;
+	gListsUsed = 0;
 	for (i = 0; i < 999; i++) {
 		if (!CHANNELS_LoadChannel(i, 2)) {	// the weather channel's place, which is filled anew at every use
 			gFreeChannelsCount++;
+			if (gVfoState[2].ScanAdd) {
+				gListsUsed |= gVfoState[2].IsInscanList;
+			}
 		}
 	}
 	if (gFreeChannelsCount == 0) {

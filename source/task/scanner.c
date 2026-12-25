@@ -24,6 +24,7 @@
 #include "radio/scheduler.h"
 #include "radio/settings.h"
 #include "task/scanner.h"
+#include "ui/dialog.h"
 #include "ui/helper.h"
 
 volatile uint16_t SCANNER_Countdown;
@@ -41,8 +42,11 @@ void Task_Scanner(void) {
 			RADIO_EndRX();
 		}
 		if (WORKMODE(gSettings.CurrentVfo)) {
-			if(!CHANNELS_NextChannelMr(gManualScanDirection ? KEY_DOWN : KEY_UP, !gExtendedSettings.ScanAll)) {
-				Next_ScanList();
+			if(!CHANNELS_NextChannelMr(gManualScanDirection ? KEY_DOWN : KEY_UP, true)) {
+				SETTINGS_SaveState();
+				RADIO_Tune(gSettings.CurrentVfo);
+				UI_DrawDialogText(DIALOG_SCAN_EMPTY, true);
+				return;
 			}
 		} else {
 			CHANNELS_NextChannelVfo(gManualScanDirection ? KEY_DOWN : KEY_UP);
@@ -60,15 +64,17 @@ void Task_Scanner(void) {
 	}
 }
 
-void Next_ScanList(void) {
-	if (gExtendedSettings.ScanAll) {
-		gExtendedSettings.ScanAll = 0;
-	} else {
-		gExtendedSettings.CurrentScanList = (gExtendedSettings.CurrentScanList + 1) % 8;
-		if (gExtendedSettings.CurrentScanList == 0) {
-			gExtendedSettings.ScanAll = 1;
-		}
+// All, 1 to 8, all: only the lists that have channels
+void Next_ScanList(void)
+{
+	uint8_t List = gExtendedSettings.ScanAll ? 0 : gExtendedSettings.CurrentScanList + 1;
+
+	while (List < 8 && !((gListsUsed >> List) & 1)) {
+		List++;
+	}
+	gExtendedSettings.ScanAll = List == 8;
+	if (List < 8) {
+		gExtendedSettings.CurrentScanList = List;
 	}
 	UI_DrawScan();
 }
-

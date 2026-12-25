@@ -33,6 +33,9 @@ enum UI_DialogText_t {
 	DIALOG_NO_TX,
 	DIALOG_TX_WAIT,
 	DIALOG_TIME_LIMIT,
+	DIALOG_SCAN_EMPTY,
+	DIALOG_ERASE,
+	DIALOG_FM_PRESET,
 };
 
 typedef enum UI_DialogText_t UI_DialogText_t;

@@ -17,6 +17,7 @@ OBJS += bsp/tmr.o
 
 # Drivers
 OBJS += driver/audio.o
+OBJS += driver/backlight.o
 OBJS += driver/battery.o
 OBJS += driver/beep.o
 OBJS += driver/bk1080.o

@@ -14,6 +14,7 @@
  *     limitations under the License.
  */
 
+#include "app/fm.h"
 #include "app/radio.h"
 #include "driver/battery.h"
 #include "helper/dtmf.h"
@@ -72,6 +73,19 @@ void UI_DrawMain(bool bSkipStatus)
 			gDataDisplay = true;
 		}
 	}
+}
+
+// All of the main screen or the FM radio's, after the colors changed
+void UI_Repaint(void)
+{
+	if (gFM_Mode >= FM_MODE_PLAY && gRadioMode != RADIO_MODE_RX && gRadioMode != RADIO_MODE_TX) {
+		UI_DrawFM();
+		DrawStatusBar();
+		UI_DrawFMFrequency(gSettings.FmFrequency);
+	} else {
+		UI_DrawMain(false);
+	}
+	UI_DrawScan();
 }
 
 void UI_DrawRepeaterMode(void)

@@ -53,6 +53,7 @@ void Task_CheckPTT(void)
 		VOX_IsTransmitting = false;
 		VOX_Counter = 0;
 		RADIO_EndTX();
+		gVoxHold = 10000;
 		UI_DrawDialogText(DIALOG_TIME_LIMIT, true);
 		VOX_Timer = 3000;
 		return;

@@ -26,11 +26,19 @@ enum {
 	CARD_TX,
 };
 
-#define THEME_COUNT 9
-#define THEME_RED 8	// for night vision: the display driver turns every color into a red one
+enum {
+	THEME_DEFAULT = 0,	// black, white and blue: the same on every radio. A new or reset radio starts with it
+	THEME_SPRING, THEME_SUMMER, THEME_AUTUMN, THEME_WINTER, THEME_SUNSET, THEME_NEON, THEME_HALLOWEEN, THEME_HOLIDAYS,
+	THEME_SHIBA,
+	THEME_NIGHT,		// from here on for night vision: the display driver turns every color into red or green
+	THEME_RED = THEME_NIGHT,
+	THEME_GREEN,
+	THEME_COUNT
+};
 
-extern const char ThemeNames[THEME_COUNT][10];
+extern const char ThemeNames[THEME_COUNT][12];
 extern uint8_t gTheme;
+extern bool gDimmed;		// the standby screen: white on black whatever the theme
 extern uint16_t gAccent;	// frames, arrows, selected things
 extern uint16_t gTitle;		// names
 

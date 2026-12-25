@@ -22,6 +22,7 @@
 #include "radio/scheduler.h"
 #include "radio/settings.h"
 #include "task/incoming.h"
+#include "task/noaa.h"
 #include "task/ptt.h"
 
 void Task_CheckIncoming(void)
@@ -58,6 +59,9 @@ void Task_CheckIncoming(void)
 					PTT_SetLock(PTT_LOCK_INCOMING);
 				}
 				gRadioMode = RADIO_MODE_INCOMING;
+				if (gNoaaMode) {
+					gNoaaHeard |= 1U << gNOAA_ChannelNext;
+				}
 			}
 		}
 	}

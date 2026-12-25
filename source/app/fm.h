@@ -39,6 +39,9 @@ void FM_Disable(bool bStandby);
 void FM_Tune(uint16_t Frequency);
 void FM_SetVolume(uint8_t Volume);
 bool FM_CheckSignal(void);
+bool FM_GetPresetName(char *pName);
+void FM_NextPreset(bool bForward);
+bool FM_TogglePreset(void);
 
 #endif
 

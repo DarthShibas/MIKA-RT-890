@@ -99,6 +99,12 @@ void HandlerTMR1_BRK_OVF_TRG_HALL(void)
 	if (VOX_Timer) {
 		VOX_Timer--;
 	}
+	if (gVoxHold) {
+		gVoxHold--;
+	}
+	if (gAlertTimer) {
+		gAlertTimer--;
+	}
 	if (gCursorCountdown) {
 		gCursorCountdown--;
 	}

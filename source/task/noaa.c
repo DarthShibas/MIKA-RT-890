@@ -15,17 +15,34 @@
  */
 
 #include "driver/key.h"
+#include "app/radio.h"
+#include "driver/key.h"
 #include "misc.h"
 #include "radio/channels.h"
 #include "task/noaa.h"
 
 volatile uint16_t NOAA_NextChannelCountdown;
+volatile uint32_t gAlertTimer;
+uint16_t gNoaaTone;
+uint8_t gNoaaHeard;
 
 void Task_CheckNOAA(void)
 {
+	static bool bAlert;
+
+	if (gAlertTimer) {
+		bAlert = true;	// the station that gave the alert, no other
+		return;
+	}
+	if (bAlert) {
+		bAlert = false;
+		if (gReceptionMode) {
+			RADIO_NoaaRetune();
+			return;
+		}
+	}
 	if (gReceptionMode && !gReceivingAudio && NOAA_NextChannelCountdown == 0) {
 		CHANNELS_NextNOAA(KEY_UP);
 		NOAA_NextChannelCountdown = 300;
 	}
 }
-

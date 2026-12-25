@@ -21,6 +21,7 @@
 #include "misc.h"
 #include "radio/data.h"
 #include "radio/scheduler.h"
+#include "task/noaa.h"
 #include "task/rssi.h"
 #include "task/scanner.h"
 #include "task/vox.h"
@@ -146,7 +147,12 @@ void Task_CheckRSSI(void)
 			} else if ((gVfoInfo[gCurrentVfo].CodeType == CODE_TYPE_OFF && !gMainVfo->bMuteEnabled) || gMainVfo->gModulationType > 0 || Status == STATUS_GOT_TONE) {
 				RADIO_StartRX();
 			}
-		} else if (Status == STATUS_GOT_TONE) {
+		} else if (Status != STATUS_GOT_TONE) {
+			// A voice hits the tone now and then, for an instant
+			gNoaaTone = gNoaaTone > 8 ? gNoaaTone - 8 : 0;
+		} else if (gSaveModeTimer = 300, ++gNoaaTone >= 600) {	// 1.2 s of it. An alert has 8 to 10
+			gNoaaTone = 0;
+			gAlertTimer = 300000;
 			gReceptionMode = true;
 			gNoaaMode = false;
 			gNOAA_ChannelNow = gNOAA_ChannelNext;

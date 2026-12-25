@@ -14,9 +14,11 @@
  *     limitations under the License.
  */
 
+#include <string.h>
 #include "driver/serial-flash.h"
 #include "driver/st7735s.h"
 #include "helper/helper.h"
+#include "misc.h"
 #include "radio/channels.h"
 #include "radio/settings.h"
 #include "task/keyaction.h"
@@ -71,12 +73,28 @@ void UI_DrawDtmfSelect(uint8_t Index)
 	UI_DrawSettingOptionEx(gShortString, 2, 1);
 }
 
+void UI_DrawStandby(uint8_t Index)
+{
+	char Name[5];
+	uint8_t i;
+
+	for (i = 0; i < 2; i++) {
+		const uint8_t Level = (Index + i) % 5;
+
+		memcpy(Name, Level ? "Dim  " : "Off  ", 5);
+		if (Level) {
+			Name[4] = '0' + Level;
+		}
+		UI_DrawSettingOptionEx(Name, 5, i);
+	}
+}
+
 void UI_DrawTheme(uint8_t Index)
 {
 	gColorForeground = COLOR_INK;
-	UI_DrawSettingOptionEx(ThemeNames[Index], 9, 0);
+	UI_DrawSettingOptionEx(ThemeNames[Index], 11, 0);
 	gColorForeground = COLOR_GREY;
-	UI_DrawSettingOptionEx(ThemeNames[(Index + 1) % THEME_COUNT], 9, 1);
+	UI_DrawSettingOptionEx(ThemeNames[(Index + 1) % THEME_COUNT], 11, 1);
 	gColorForeground = COLOR_FOREGROUND;
 	UI_DrawArt(106, 2, 96);
 }
@@ -177,7 +195,7 @@ void UI_DrawActions(uint8_t Index)
 		"Spectrum    ",
 		"Next Theme  ",
 		"AGC Mode    ",
-		"Night Red   ",
+		"Night Mode  ",
 		"Mic Gain    ",
 		"Modulation  ",
 		"Bandwidth   ",
@@ -463,20 +481,28 @@ void UI_DrawSettingScanResume(uint8_t Index)
 
 void UI_DrawSettingScanlist(uint8_t Index)
 {
-	static const char Mode[9][1] = {
-			"1",
-			"2",
-			"3",
-			"4",
-			"5",
-			"6",
-			"7",
-			"8",
-			"*",
+	uint8_t i;
+
+	for (i = 0; i < 2; i++) {
+		const uint8_t List = (Index + i) % 9;
+
+		SETTINGS_GetListName(List, gBigString);
+		UI_DrawSettingOptionEx(gBigString, 10, i);
+		gShortString[0] = List < 8 ? '1' + List : ' ';
+		UI_DrawString(140, 48 - (i * 24), gShortString, 1);
+	}
+}
+
+void UI_DrawSettingReset(uint8_t Index)
+{
+	static const char Mode[3][12] = {
+		"No          ",
+		"Settings    ",
+		"Entire Radio",
 	};
 
-	UI_DrawSettingOptionEx(Mode[Index], 1, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 9], 1, 1);
+	UI_DrawSettingOptionEx(Mode[Index], 12, 0);
+	UI_DrawSettingOptionEx(Mode[(Index + 1) % 3], 12, 1);
 }
 
 void UI_DrawSettingNumList(uint8_t Index, uint8_t Max)

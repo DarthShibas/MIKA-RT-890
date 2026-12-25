@@ -24,6 +24,10 @@ extern volatile uint16_t gVoxRssiUpdateTimer;
 extern uint16_t VOX_Counter;
 extern bool VOX_IsTransmitting;
 
+extern volatile uint16_t gVoxHold;	// ms that VOX doesn't start a transmission
+
+// End a transmission that VOX started, and start none for this long
+void VOX_Stop(uint16_t Hold);
 void VOX_Update(void);
 void Task_VoxUpdate(void);
 

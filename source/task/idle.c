@@ -21,7 +21,29 @@
 #include "radio/scheduler.h"
 #include "radio/settings.h"
 #include "task/idle.h"
+#include "task/noaa.h"
 #include "task/vox.h"
+
+// Mostly the stations that can be heard here, so that none is left for longer than an alert's tone lasts. Every fourth
+// time one of the others
+static void NextWeatherChannel(void)
+{
+	static uint8_t Round, Probe;
+	uint8_t i;
+
+	if (gNoaaHeard && (++Round & 3)) {
+		for (i = 0; i < NOAA_COUNT; i++) {
+			gNOAA_ChannelNext = (gNOAA_ChannelNext + 1) % NOAA_COUNT;
+			if ((gNoaaHeard >> gNOAA_ChannelNext) & 1) {
+				break;
+			}
+		}
+	} else {
+		Probe = (Probe + 1) % NOAA_COUNT;
+		gNOAA_ChannelNext = Probe;
+	}
+	gNoaaHeard &= ~(1U << gNOAA_ChannelNext);	// set again if it is heard
+}
 
 void Task_Idle(void)
 {
@@ -50,7 +72,7 @@ void Task_Idle(void)
 
 		case IDLE_MODE_NOAA:
 			gNoaaMode = true;
-			gNOAA_ChannelNext = (gNOAA_ChannelNext + 1) % NOAA_COUNT;
+			NextWeatherChannel();
 			CHANNELS_SetNoaaChannel(gNOAA_ChannelNext);
 			RADIO_Tune(2);
 			if (gSettings.SaveMode) {

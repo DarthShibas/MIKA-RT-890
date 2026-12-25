@@ -249,10 +249,6 @@ void KeypressAction(uint8_t Action) {
 				gSettings.Vox ^= 1;
 				BK4819_EnableVox(gSettings.Vox);
 				SETTINGS_SaveGlobals();
-				if (VOX_IsTransmitting) {
-					RADIO_EndTX();
-					VOX_IsTransmitting = false;
-				}
 				UI_DrawStatusIcon(80, ICON_VOX, gSettings.Vox, COLOR_GREEN);
 				UI_DrawDialogText(DIALOG_VOX, gSettings.Vox);
 				break;
@@ -291,7 +287,7 @@ void KeypressAction(uint8_t Action) {
 					SCREEN_TurnOn();
 					BEEP_Play(740, 3, 80);
 				} else {
-					gpio_bits_reset(GPIOA, BOARD_GPIOA_LCD_RESX);
+					SCREEN_Standby();
 					BEEP_Play(440, 4, 80);
 				}
 				SETTINGS_SaveGlobals();
@@ -370,11 +366,13 @@ void KeypressAction(uint8_t Action) {
 				UI_DrawMain(false);
                 break;
 			
-			case ACTION_NIGHT_RED: {	// and back to the theme before it
+			case ACTION_NIGHT: {	// red, green and back to the theme before them
 				static uint8_t Before;
 
-				if (gTheme == THEME_RED) {
+				if (gTheme == THEME_GREEN) {
 					gExtendedSettings.Theme = Before;
+				} else if (gTheme == THEME_RED) {
+					gExtendedSettings.Theme = THEME_GREEN;
 				} else {
 					Before = gTheme;
 					gExtendedSettings.Theme = THEME_RED;

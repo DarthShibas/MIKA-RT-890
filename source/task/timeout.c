@@ -25,6 +25,7 @@ void Task_CheckDisplayTimeout(void)
 {
 	const uint16_t Timer = TIMER_Calculate(gSettings.DisplayTimer);
 
+	SCREEN_Update();
 	if (!gSettings.bEnableDisplay) {
 		STANDBY_BlinkGreen();
 		return;
@@ -37,7 +38,7 @@ void Task_CheckDisplayTimeout(void)
 	} else if ((STANDBY_Counter / 1000) > Timer) {
 		gEnableBlink = true;
 		STANDBY_Counter = 0;
-		gpio_bits_reset(GPIOA, BOARD_GPIOA_LCD_RESX);
+		SCREEN_Standby();
 	}
 }
 

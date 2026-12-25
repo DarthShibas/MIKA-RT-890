@@ -15,6 +15,7 @@
  */
 
 #include "app/css.h"
+#include <string.h>
 #include "app/menu.h"
 #include "app/radio.h"
 #include "app/t9.h"
@@ -28,10 +29,12 @@
 #include "helper/inputbox.h"
 #include "misc.h"
 #include "radio/hardware.h"
+#include "radio/scheduler.h"
 #include "radio/settings.h"
 #include "task/cursor.h"
 #include "task/keyaction.h"
 #include "task/sidekeys.h"
+#include "ui/dialog.h"
 #include "ui/gfx.h"
 #include "ui/helper.h"
 #include "ui/main.h"
@@ -109,7 +112,7 @@ static const char Menu[][14] = {
 	"Key Menu Long ",
 	"Key Exit Long ",
 	"Reset Keys    ",
-	"Reset Settings",
+	"Reset         ",
 	"Version       ",
 	"CH In List 1  ",
 	"CH In List 2  ",
@@ -120,6 +123,9 @@ static const char Menu[][14] = {
 	"CH In List 7  ",
 	"CH In List 8  ",
 	"List To Scan  ",
+	"List Name     ",
+	"Scan This CH  ",
+	"Standby Screen",
 };
 
 static const ChannelInfo_t EmptyChannel = {
@@ -152,6 +158,7 @@ static uint16_t gSettingCurrentValue;
 static uint8_t gSettingCodeType;
 static uint16_t gSettingCode;
 static uint8_t EditSize;
+static bool bSure;	// "Erase all?" is on the screen
 
 uint32_t gSettingGolay;
 
@@ -184,7 +191,7 @@ static void EnableTextEditor(void)
 	if (gMenuIndex == MENU_PERSONAL_ID) {
 		gCursorPosition = 16;
 	}
-	if (gMenuIndex == MENU_CH_NAME) {
+	if (gMenuIndex == MENU_CH_NAME || gMenuIndex == MENU_LIST_NAME) {
 		gCursorPosition = 10;
 	}
 	UI_DrawCursor(gCursorPosition, true);
@@ -348,6 +355,18 @@ void MENU_SetMaxCssValues(void)
 	}
 }
 
+// A new channel outside the US amateur bands is receive only: like in the CPS its transmit frequency is one that is refused
+static void SaveAsChannel(uint16_t Channel)
+{
+	ChannelInfo_t Info = gVfoState[gSettings.CurrentVfo];
+	const uint16_t MHz = Info.TX.Frequency / 100000;
+
+	if (!((MHz >= 144 && MHz < 148) || (MHz >= 222 && MHz < 225) || (MHz >= 420 && MHz < 450))) {
+		Info.TX.Frequency = 1000000;
+	}
+	CHANNELS_SaveChannel(Channel, &Info);
+}
+
 void MENU_AcceptSetting(void)
 {
 	uint16_t Channel;
@@ -387,6 +406,11 @@ void MENU_AcceptSetting(void)
 		if (!gSettings.KeyBeep) {
 			SPEAKER_TurnOff(SPEAKER_OWNER_SYSTEM);
 		}
+		SETTINGS_SaveGlobals();
+		break;
+
+	case MENU_STANDBY:
+		gExtendedSettings.Standby = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
 		SETTINGS_SaveGlobals();
 		break;
 
@@ -575,8 +599,18 @@ void MENU_AcceptSetting(void)
 				(gVfoState[gSettings.CurrentVfo].IsInscanList & ~(1 << (gMenuIndex - MENU_SCANLIST_1)))	// cleaning the bit corresponding to the scanlist
 				| (gSettingIndex << (gMenuIndex - MENU_SCANLIST_1));									// set the bit to 1 if gSettingIndex = "On"
 		CHANNELS_SaveVfo();
+		CHANNELS_CheckFreeChannels();
 		break;
 
+	case MENU_CH_SCAN:
+		gVfoState[gSettings.CurrentVfo].ScanAdd = gSettingIndex;
+		CHANNELS_SaveVfo();
+		CHANNELS_CheckFreeChannels();
+		break;
+
+	case MENU_LIST_NAME:
+		SETTINGS_WriteLists(LISTS_NAMES + (gExtendedSettings.CurrentScanList * 10), gBigString, 10);
+		break;
 
 	case MENU_BUSY_LOCK:
 		gVfoState[gSettings.CurrentVfo].BCL = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
@@ -631,7 +665,7 @@ void MENU_AcceptSetting(void)
 		break;
 
 	case MENU_SAVE_CH:
-		CHANNELS_SaveChannel((gSettingCurrentValue + gSettingIndex) % gSettingMaxValues, &gVfoState[gSettings.CurrentVfo]);
+		SaveAsChannel((gSettingCurrentValue + gSettingIndex) % gSettingMaxValues);
 		CHANNELS_CheckFreeChannels();
 		RADIO_Retune();
 		break;
@@ -714,8 +748,9 @@ void MENU_AcceptSetting(void)
 		break;
 
 	case MENU_INITIALIZE:
-		if (gSettingIndex == 1) {
-			SETTINGS_FactoryReset();
+		i = (gSettingCurrentValue + gSettingIndex) % 3;
+		if (i) {
+			SETTINGS_FactoryReset(i == 2);
 			HARDWARE_Reboot();
 		}
 		break;
@@ -735,6 +770,7 @@ void MENU_DrawSetting(void)
 	uint8_t i;
 
 	gScreenMode = SCREEN_SETTING;
+	bSure = false;
 	THEME_Layout(LAYOUT_SETTING);
 	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
 	gInputBoxWriteIndex = 0;
@@ -770,6 +806,12 @@ void MENU_DrawSetting(void)
 	case MENU_KEY_BEEP:
 		gSettingIndex = gSettings.KeyBeep;
 		UI_DrawToggle();
+		break;
+
+	case MENU_STANDBY:
+		gSettingCurrentValue = gExtendedSettings.Standby;
+		gSettingMaxValues = 5;
+		UI_DrawStandby(gSettingCurrentValue);
 		break;
 
 	case MENU_ROGER_BEEP:
@@ -965,6 +1007,10 @@ void MENU_DrawSetting(void)
 	case MENU_SCANLIST_8:
 		gSettingIndex = ((gVfoState[gSettings.CurrentVfo].IsInscanList >> (gMenuIndex - MENU_SCANLIST_1)) & 1);	// pick the bit corresponding to the scanlist
 		UI_DrawToggle();
+		SETTINGS_GetListName(gMenuIndex - MENU_SCANLIST_1, gBigString);
+		gColorForeground = gAccent;
+		UI_DrawString(72, 48, gBigString, 10);
+		gColorForeground = COLOR_FOREGROUND;
 		break;
 
 	case MENU_BUSY_LOCK:
@@ -997,14 +1043,21 @@ void MENU_DrawSetting(void)
 		UI_DrawMute(gSettingCurrentValue, gSettingGolay, true);
 		return;
 
+	case MENU_LIST_NAME:
 	case MENU_CH_NAME:
 		gSettingMaxValues = 1;
 		UI_DrawActivateBy();
 		T9State = 0;
 		EditSize = 10;
 		T9WritePos = 10;
-		for (i = 0; i < 10; i++) {
-			gBigString[i] = gVfoState[gSettings.CurrentVfo].Name[i];
+		if (gMenuIndex == MENU_LIST_NAME) {
+			SETTINGS_GetListName(gExtendedSettings.CurrentScanList, gBigString);
+			gColorForeground = gAccent;
+			gShortString[0] = '1' + gExtendedSettings.CurrentScanList;
+			UI_DrawString(140, 48, gShortString, 1);
+			gColorForeground = COLOR_FOREGROUND;
+		} else {
+			memcpy(gBigString, gVfoState[gSettings.CurrentVfo].Name, 10);
 		}
 		UI_DrawString(4, 48, gBigString, 10);
 		EnableTextEditor();
@@ -1084,6 +1137,13 @@ void MENU_DrawSetting(void)
 		break;
 
 	case MENU_INITIALIZE:
+		gSettingCurrentValue = 0;
+		gSettingMaxValues = 3;
+		UI_DrawSettingReset(0);
+		break;
+
+	case MENU_CH_SCAN:
+		gSettingIndex = gVfoState[gSettings.CurrentVfo].ScanAdd;
 		UI_DrawToggle();
 		break;
 
@@ -1168,7 +1228,16 @@ void MENU_SettingKeyHandler(uint8_t Key)
 	switch (Key) {
 	case KEY_MENU:
 	case KEY_EXIT:
-		if (T9State == 0) {
+		if (T9State < 2) {	// not while a letter is being picked
+			T9State = 0;
+			if (Key == KEY_MENU && gMenuIndex == MENU_INITIALIZE && (gSettingCurrentValue + gSettingIndex) % 3 == 2 && !bSure) {
+				bSure = true;
+				UI_DrawDialogText(DIALOG_ERASE, true);
+				gRedrawScreen = false;
+				VOX_Timer = 0;
+				BEEP_Play(440, 4, 80);
+				return;
+			}
 			if (Key == KEY_MENU) {
 				MENU_AcceptSetting();
 			} else if (gTheme != gExtendedSettings.Theme) {
@@ -1177,6 +1246,7 @@ void MENU_SettingKeyHandler(uint8_t Key)
 			}
 			if (gMenuIndex == MENU_PERSONAL_ID
 					|| gMenuIndex == MENU_CH_NAME
+					|| gMenuIndex == MENU_LIST_NAME
 					|| gMenuIndex == MENU_CTCSS_DCS
 					|| gMenuIndex == MENU_RX_CTCSS_DCS
 					|| gMenuIndex == MENU_TX_CTCSS_DCS
@@ -1205,6 +1275,7 @@ void MENU_SettingKeyHandler(uint8_t Key)
 		switch (gMenuIndex) {
 		case MENU_PERSONAL_ID:
 		case MENU_CH_NAME:
+		case MENU_LIST_NAME:
 			T9_Editor(Key, EditSize);
 			break;
 
@@ -1231,6 +1302,10 @@ void MENU_SettingKeyHandler(uint8_t Key)
 void MENU_ScrollSetting(uint8_t Key)
 {
 	if (!gSettingMaxValues) {
+		return;
+	}
+	if (bSure) {
+		MENU_DrawSetting();	// not sure after all
 		return;
 	}
 
@@ -1284,6 +1359,10 @@ void MENU_ScrollSetting(uint8_t Key)
 	}
 
 	switch (gMenuIndex) {
+	case MENU_STANDBY:
+		UI_DrawStandby(gSettingCurrentValue);
+		break;
+
 	case MENU_ROGER_BEEP:
 		UI_DrawSettingRoger(gSettingCurrentValue);
 		break;
@@ -1344,6 +1423,10 @@ void MENU_ScrollSetting(uint8_t Key)
 
 	case MENU_LIST_TO_SCAN:
 		UI_DrawSettingScanlist(gSettingCurrentValue);
+		break;
+
+	case MENU_INITIALIZE:
+		UI_DrawSettingReset(gSettingCurrentValue);
 		break;
 
 	case MENU_BUSY_LOCK:

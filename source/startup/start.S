@@ -31,6 +31,7 @@
 	.global HandlerUSART1
 
 	.global HandlerTMR6_GLOBAL
+	.global HandlerTMR14_GLOBAL
 
 	.section .text.isr
 
@@ -105,7 +106,7 @@ TMR6_GLOBAL:
 Reserved_88:
 	.long	0
 TMR14_GLOBAL:
-	.long	HandlerTMR14_GLOBAL + 1
+	.long	HandlerTMR14_GLOBAL
 TMR15_GLOBAL:
 	.long	HandlerTMR15_GLOBAL + 1
 TMR16_GLOBAL:
@@ -157,7 +158,6 @@ HandlerDMA1_Channel5_4:
 HandlerADC1_CMP:
 HandlerTMR1_CH:
 HandlerTMR3_GLOBAL:
-HandlerTMR14_GLOBAL:
 HandlerTMR15_GLOBAL:
 HandlerTMR16_GLOBAL:
 HandlerTMR17_GLOBAL:

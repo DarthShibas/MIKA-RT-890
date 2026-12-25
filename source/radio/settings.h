@@ -17,6 +17,7 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 typedef struct {
@@ -179,9 +180,19 @@ typedef struct __attribute__((packed)) {
 	uint8_t Theme;
 	// 0x16: MIKA_MAGIC once MIKA has started with its own settings
 	uint16_t Magic;
+	uint8_t Standby;	// what stays when the backlight goes off: 0 nothing, 1 to 4 a dim screen
 } gExtendedSettings_t;
 
 #define MIKA_MAGIC 0xA12B
+
+// Where the settings are in the serial flash. Everything but the calibration is in the 40 KB from 0x3C1000, which a
+// computer reads and writes as one
+#define ADDRESS_SETTINGS	0x3C1030
+#define ADDRESS_EXTENDED	0x3C1100
+#define ADDRESS_EXTENDED_OLD	0x3D5000	// up to V2.1
+#define ADDRESS_LISTS		0x3CA000	// MIKA_MAGIC, then:
+#define LISTS_NAMES		0x010		// 8 scan list names of 10 characters
+#define LISTS_FM		0x080		// 30 FM presets
 
 extern Calibration_t gCalibration;
 extern char gDeviceName[16];
@@ -204,7 +215,13 @@ void SETTINGS_SaveLater(void);
 void Task_SaveSettings(void);
 void SETTINGS_SaveState(void);
 void SETTINGS_SaveDTMF(void);
-void SETTINGS_FactoryReset(void);
+// All: channels, lists, contacts and names too
+void SETTINGS_FactoryReset(bool bAll);
+// False if there is nothing in them yet
+bool SETTINGS_ReadLists(uint16_t Offset, void *pBuffer, uint16_t Size);
+void SETTINGS_WriteLists(uint16_t Offset, const void *pBuffer, uint16_t Size);
+// The 10 characters shown for a scan list, 8 for all channels
+void SETTINGS_GetListName(uint8_t List, char *pName);
 void SETTINGS_SaveDeviceName(void);
 
 #endif

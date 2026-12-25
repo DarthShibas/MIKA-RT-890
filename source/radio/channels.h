@@ -52,8 +52,11 @@ typedef struct __attribute__((packed)) {
 } ChannelInfo_t;
 
 extern uint16_t gFreeChannelsCount;
+extern uint8_t gListsUsed;	// a bit for each scan list with a channel in it
 
+// False if there is no channel to go to
 bool CHANNELS_NextChannelMr(uint8_t Key, bool OnlyFromScanlist);
+bool CHANNELS_InScan(const ChannelInfo_t *pInfo);
 #define NOAA_COUNT 7
 
 extern const uint32_t NOAA_Frequencies[NOAA_COUNT];

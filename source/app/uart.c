@@ -24,15 +24,12 @@
 #include "radio/settings.h"
 
 // Host protocol extensions of this firmware, reported by command 0x56.
-//   bit 0: command 0x4D (extended settings write) is available
-//   bit 1: multiboot build (commands 0x54 and 0x61-0x64)
 #define UART_INFO_MAGIC		"MIKA    "
 #define UART_INFO_VERSION	1U
-#define UART_INFO_EXT_SETTINGS	0x01U
-#define UART_INFO_FLAGS		UART_INFO_EXT_SETTINGS
+#define UART_INFO_FLAGS		0U
 
 #define IS_SHORT_CMD(c)		((c) == 0x52 || (c) == 0x56)
-#define IS_DATA_CMD(c)		((c) >= 0x40 && (c) <= 0x4D)
+#define IS_DATA_CMD(c)		((c) >= 0x40 && (c) <= 0x4C)
 
 static uint8_t Buffer[256];
 static uint8_t BufferLength;
@@ -135,19 +132,8 @@ static void FlashCmd(uint8_t Command, uint8_t Hi, uint8_t Lo)
 		Page = 0x31C;
 		Count = 0x99;
 		break;
-	case 0x4D:
-		// Extended settings of this firmware (gExtendedSettings), one
-		// sector outside of the area of command 0x49.
-		Page = 0x3D5;
-		Count = 0x001;
-		break;
 	}
 
-	// Keep 0x4D inside its sector.
-	if (Command == 0x4D && Block >= 32U) {
-		UART_SendByte(0xFF);
-		return;
-	}
 	bFlashing = true;
 
 	if (Block == 0) {

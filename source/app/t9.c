@@ -56,7 +56,7 @@ static void Star(void)
 		if (gMenuIndex == MENU_PERSONAL_ID) {
 			UI_DrawDeviceName(gBigString);
 		}
-		if (gMenuIndex == MENU_CH_NAME) {
+		if (gMenuIndex == MENU_CH_NAME || gMenuIndex == MENU_LIST_NAME) {
 			UI_DrawString(4, 48, gBigString, 10);
 		}
 	}
@@ -116,7 +116,7 @@ static void InsertChar(uint8_t Limit, char c)
 		if (gMenuIndex == MENU_PERSONAL_ID) {
 			UI_DrawDeviceName(gBigString);
 		}
-		if (gMenuIndex == MENU_CH_NAME) {
+		if (gMenuIndex == MENU_CH_NAME || gMenuIndex == MENU_LIST_NAME) {
 			UI_DrawString(4, 48, gBigString, 10);
 		}
 	}

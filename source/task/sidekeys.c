@@ -27,6 +27,7 @@
 #include "task/alarm.h"
 #include "task/keyaction.h"
 #include "task/sidekeys.h"
+#include "task/vox.h"
 
 void Task_CheckSideKeys(void)
 {
@@ -37,6 +38,10 @@ void Task_CheckSideKeys(void)
 	}
 
 	SCHEDULER_ClearTask(TASK_CHECK_SIDE_KEYS);
+
+	if (KEY_Side1Counter > 10 || KEY_Side2Counter > 10) {
+		VOX_Stop(3000);
+	}
 
 	// ??? Such a specific number
 	gSlot = 6;

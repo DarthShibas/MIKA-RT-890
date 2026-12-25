@@ -15,6 +15,7 @@
  */
 
 #include <string.h>
+#include "app/fm.h"
 #include "app/radio.h"
 #include "driver/bk4819.h"
 #include "driver/delay.h"
@@ -32,6 +33,7 @@
 #include "ui/gfx.h"
 #include "ui/helper.h"
 #include "ui/theme.h"
+#include "ui/vfo.h"
 
 Calibration_t gCalibration;
 char gDeviceName[16];
@@ -78,7 +80,6 @@ void SETTINGS_LoadCalibration(void)
 // Channels, VFO frequencies, contacts, band permissions and calibration stay
 static void FirstStart(void)
 {
-	SFLASH_Erase(0x3D5);	// nothing else is in there
 	memset(&gExtendedSettings, 0, sizeof(gExtendedSettings));
 	gExtendedSettings.ScanResume = 1;
 	gExtendedSettings.ScanAll = 1;
@@ -89,6 +90,8 @@ static void FirstStart(void)
 	gExtendedSettings.SqGlitchBase = 0x11;
 	gExtendedSettings.SqMode = 3;
 	gExtendedSettings.ScanDelay = 35;
+	gExtendedSettings.Theme = THEME_DEFAULT;
+	gExtendedSettings.Standby = 2;
 	gExtendedSettings.Magic = MIKA_MAGIC;
 
 	if (gSettings.Squelch == 0) {
@@ -152,7 +155,8 @@ static void Tidy(void)
 	for (i = 0; i < sizeof(gExtendedSettings.KeyShortcut); i++) {
 		gExtendedSettings.KeyShortcut[i] = Within(gExtendedSettings.KeyShortcut[i], ACTIONS_COUNT - 1, ACTION_NONE);
 	}
-	gExtendedSettings.Theme = Within(gExtendedSettings.Theme, THEME_COUNT - 1, 0);
+	gExtendedSettings.Theme = Within(gExtendedSettings.Theme, THEME_COUNT - 1, THEME_DEFAULT);
+	gExtendedSettings.Standby = Within(gExtendedSettings.Standby, 4, 2);
 	gExtendedSettings.ScanDelay = Within(gExtendedSettings.ScanDelay, 61, 35);
 	gExtendedSettings.MicGainLevel = Within(gExtendedSettings.MicGainLevel, 31, 19);
 	if (gExtendedSettings.ScanResume == 0) {
@@ -167,24 +171,26 @@ static void Tidy(void)
 
 void SETTINGS_LoadSettings(void)
 {
-	uint16_t i;
-
 	SFLASH_Read(WelcomeString, 0x3C1000, sizeof(WelcomeString));
 	SFLASH_Read(gDeviceName, 0x3C1020, sizeof(gDeviceName));
-	SFLASH_Read(&gSettings, 0x3C1030, sizeof(gSettings));
+	SFLASH_Read(&gSettings, ADDRESS_SETTINGS, sizeof(gSettings));
 	SFLASH_Read(&gDTMF_Settings, 0x3C9D20, sizeof(gDTMF_Settings));
 	SFLASH_Read(&gDTMF_Contacts, 0x3C9D30, sizeof(gDTMF_Contacts));
-	SFLASH_Read(&gExtendedSettings, 0x3D5000, sizeof(gExtendedSettings));
+	SFLASH_Read(&gExtendedSettings, ADDRESS_EXTENDED, sizeof(gExtendedSettings));
 	if (gExtendedSettings.Magic != MIKA_MAGIC) {
-		FirstStart();
-	}
-	// The rest of that block is empty, unless another firmware used it
-	SFLASH_Read(gFlashBuffer, 0x3D5000, 0x1000);
-	for (i = sizeof(gExtendedSettings); i < 0x1000; i++) {
-		if (gFlashBuffer[i] != 0xFF) {
-			SFLASH_Erase(0x3D5);
+		SFLASH_Read(&gExtendedSettings, ADDRESS_EXTENDED_OLD, sizeof(gExtendedSettings));
+		if (gExtendedSettings.Magic != MIKA_MAGIC) {
+			FirstStart();
+		} else {
+			// Sunset, Amber, Green, Halloween, Shiba Inu, Christmas, Neon, Arctic, Night Red
+			static const uint8_t NewTheme[9] = {
+				THEME_SUNSET, THEME_AUTUMN, THEME_SPRING, THEME_HALLOWEEN, THEME_SHIBA, THEME_HOLIDAYS, THEME_NEON,
+				THEME_WINTER, THEME_RED,
+			};
+
+			gExtendedSettings.Theme = gExtendedSettings.Theme < 9 ? NewTheme[gExtendedSettings.Theme] : THEME_DEFAULT;
+			gExtendedSettings.Standby = 2;
 			SETTINGS_SaveGlobals();
-			break;
 		}
 	}
 	Tidy();
@@ -201,8 +207,8 @@ static bool bPending;
 void SETTINGS_SaveGlobals(void)
 {
 	bPending = false;
-	SFLASH_Update(&gSettings, 0x3C1030, sizeof(gSettings));
-	SFLASH_Update(&gExtendedSettings, 0x3D5000, sizeof(gExtendedSettings));
+	SFLASH_Update(&gSettings, ADDRESS_SETTINGS, sizeof(gSettings));
+	SFLASH_Update(&gExtendedSettings, ADDRESS_EXTENDED, sizeof(gExtendedSettings));
 }
 
 // For what changes with every key press: once, when the keys rest
@@ -233,6 +239,9 @@ void SETTINGS_SaveState(void)
 		CHANNELS_SaveChannel(gSettings.CurrentVfo ? 1000 : 999, &gVfoState[gSettings.CurrentVfo]);
 	}
 	UI_DrawScan();
+	if (gScreenMode == SCREEN_MAIN && gFM_Mode < FM_MODE_PLAY) {
+		UI_DrawVfo(gSettings.CurrentVfo);	// without the name of the scan list
+	}
 }
 
 void SETTINGS_SaveDTMF(void)
@@ -240,18 +249,35 @@ void SETTINGS_SaveDTMF(void)
 	SFLASH_Update(&gDTMF_Settings, 0x3C9D20, sizeof(gDTMF_Settings));
 }
 
-// Settings as on the first start. Channels, band permissions and what the VFOs show stay
-void SETTINGS_FactoryReset(void)
+// Settings as on the first start. Without bAll the channels, band permissions and what the VFOs show stay
+void SETTINGS_FactoryReset(bool bAll)
 {
 	const gSettings_t Old = gSettings;
+	uint8_t i;
 
 	memset(&gSettings, 0, sizeof(gSettings));
-	memcpy(gSettings.BandInfo, Old.BandInfo, sizeof(Old.BandInfo));
-	memcpy(gSettings.PresetChannels, Old.PresetChannels, sizeof(Old.PresetChannels));
-	memcpy(gSettings.VfoChNo, Old.VfoChNo, sizeof(Old.VfoChNo));
-	gSettings.WorkMode = Old.WorkMode;
-	gSettings.WorkModeB = Old.WorkModeB;
-	gSettings.CurrentVfo = Old.CurrentVfo;
+	if (bAll) {
+		for (i = 0; i < 10; i++) {
+			SFLASH_Erase((ADDRESS_SETTINGS >> 12) + i);
+		}
+		memset(WelcomeString, ' ', sizeof(WelcomeString));
+		SFLASH_Update(WelcomeString, 0x3C1000, sizeof(WelcomeString));
+		memcpy(gDeviceName, "MIKA            ", sizeof(gDeviceName));
+		SETTINGS_SaveDeviceName();
+		memset(gDTMF_Contacts, 0, sizeof(gDTMF_Contacts));
+		SFLASH_Update(gDTMF_Contacts, 0x3C9D30, sizeof(gDTMF_Contacts));
+		// Transmitting is allowed on 136 to 174 and 400 to 480 MHz
+		memset(gSettings.BandInfo + 2, 0xFF, sizeof(gSettings.BandInfo) - 2);
+	} else {
+		memcpy(gSettings.BandInfo, Old.BandInfo, sizeof(Old.BandInfo));
+		memcpy(gSettings.PresetChannels, Old.PresetChannels, sizeof(Old.PresetChannels));
+		memcpy(gSettings.VfoChNo, Old.VfoChNo, sizeof(Old.VfoChNo));
+		gSettings.WorkMode = Old.WorkMode;
+		gSettings.WorkModeB = Old.WorkModeB;
+		gSettings.CurrentVfo = Old.CurrentVfo;
+	}
+	gDTMF_Settings = (DTMF_Settings_t){ .Delay = 5, .Interval = 7, .EncodeGain = 0x40, .DecodeThreshold = 0x18 };
+	SETTINGS_SaveDTMF();
 	gSettings.bEnableDisplay = 1;
 	gSettings.SaveMode = 1;
 	gSettings.TailTone = 1;
@@ -268,4 +294,43 @@ void SETTINGS_SaveDeviceName(void)
 	SFLASH_Update(gDeviceName, 0x3C1020, sizeof(gDeviceName));
 }
 
+bool SETTINGS_ReadLists(uint16_t Offset, void *pBuffer, uint16_t Size)
+{
+	uint16_t Magic;
 
+	SFLASH_Read(&Magic, ADDRESS_LISTS, sizeof(Magic));
+	SFLASH_Read(pBuffer, ADDRESS_LISTS + Offset, Size);
+
+	return Magic == MIKA_MAGIC;
+}
+
+void SETTINGS_WriteLists(uint16_t Offset, const void *pBuffer, uint16_t Size)
+{
+	uint16_t Magic;
+
+	SFLASH_Read(&Magic, ADDRESS_LISTS, sizeof(Magic));
+	if (Magic != MIKA_MAGIC) {
+		Magic = MIKA_MAGIC;
+		SFLASH_Erase(ADDRESS_LISTS >> 12);
+		SFLASH_Write(&Magic, ADDRESS_LISTS, sizeof(Magic));
+	}
+	SFLASH_Update(pBuffer, ADDRESS_LISTS + Offset, Size);
+}
+
+void SETTINGS_GetListName(uint8_t List, char *pName)
+{
+	uint8_t i;
+
+	if (List < 8 && SETTINGS_ReadLists(LISTS_NAMES + (List * 10), pName, 10) && pName[0] > ' ' && pName[0] <= '~') {
+		for (i = 0; i < 10; i++) {
+			if (pName[i] < ' ' || pName[i] > '~') {
+				pName[i] = ' ';
+			}
+		}
+		return;
+	}
+	memcpy(pName, List < 8 ? "List      " : "All       ", 10);
+	if (List < 8) {
+		pName[5] = '1' + List;
+	}
+}

@@ -14,9 +14,11 @@
  *     limitations under the License.
  */
 
+#include <string.h>
 #include "app/fm.h"
 #include "app/radio.h"
 #include "driver/bk1080.h"
+#include "driver/delay.h"
 #include "driver/pins.h"
 #include "driver/speaker.h"
 #include "helper/inputbox.h"
@@ -26,6 +28,7 @@
 #include "ui/main.h"
 
 static bool bLowerBand;
+static uint8_t Volume;
 
 FM_Mode_t gFM_Mode;
 
@@ -64,6 +67,7 @@ void FM_Play(void)
 		BK1080_Init();
 	} else {
 		gpio_bits_reset(GPIOC, BOARD_GPIOC_BK1080_SEN);
+		DELAY_WaitMS(10);
 	}
 
 	if (gFM_Mode > FM_MODE_PLAY) {
@@ -93,9 +97,8 @@ void FM_UpdateFrequency(void)
 	}
 	if (Frequency >= 640 && Frequency <= 1080) {
 		gSettings.FmFrequency = Frequency;
-	} else {
-		UI_DrawFMFrequency(gSettings.FmFrequency);
 	}
+	UI_DrawFMFrequency(gSettings.FmFrequency);
 	SETTINGS_SaveGlobals();
 	FM_Play();
 }
@@ -115,31 +118,37 @@ void FM_Disable(bool bStandby)
 	}
 }
 
-void FM_Tune(uint16_t Frequency)
+static bool TryTune(uint16_t Frequency)
 {
 	uint8_t Values[4];
 
-	if (Frequency > 760) {
-		Values[0] = 0x0A;
-		Values[1] = 0x5F;
-		bLowerBand = false;
-	} else {
-		Values[0] = 0x0A;
-		Values[1] = 0xDF;
-		bLowerBand = true;
-	}
-
-	BK1080_WriteRegisters(0x05, Values, 2);
+	bLowerBand = Frequency <= 760;
+	FM_SetVolume(Volume);
 	BK1080_ReadRegisters(0x02, Values, 4);
 
 	Frequency = AdjustFrequency(Frequency);
 	Values[0] &= 0xFE; // Clear Seek bit
-	Values[2] = 0;
+	Values[2] = (Frequency >> 8) & 0x03;
 	Values[3] = (Frequency >> 0) & 0xFF;
 	BK1080_WriteRegisters(0x02, Values, 4);
-	Values[2] = 0x80 | ((Frequency >> 8) & 0xFF);
-	Values[3] = (Frequency >> 0) & 0xFF;
+	Values[2] |= 0x80;
 	BK1080_WriteRegisters(0x02, Values, 4);
+
+	return BK1080_WaitTuned(Frequency);
+}
+
+void FM_Tune(uint16_t Frequency)
+{
+	uint8_t i;
+
+	for (i = 0; i < 4 && !TryTune(Frequency); i++) {
+		if (i == 1) {
+			// It doesn't listen: off, on, and from the beginning
+			gpio_bits_set(GPIOC, BOARD_GPIOC_BK1080_SEN);
+			DELAY_WaitMS(50);
+			BK1080_Init();
+		}
+	}
 
 	if (gFM_Mode < FM_MODE_SCROLL_UP) {
 		if (SPEAKER_State == 0) {
@@ -149,13 +158,102 @@ void FM_Tune(uint16_t Frequency)
 	}
 }
 
-void FM_SetVolume(uint8_t Volume)
+// The same register holds the band: it has to stay as it is, or the chip ends up on another frequency
+void FM_SetVolume(uint8_t NewVolume)
 {
 	uint8_t Values[2];
 
+	Volume = NewVolume;
 	Values[0] = 0x0A;
-	Values[1] = Volume | 0x10;
+	Values[1] = Volume | (bLowerBand ? 0xD0 : 0x50);
 	BK1080_WriteRegisters(0x05, Values, 2);
+}
+
+// Presets: up to 30, in the order of the list
+
+#define PRESETS		30
+
+typedef struct __attribute__((packed)) {
+	uint16_t Frequency;	// 0.1 MHz, 0xFFFF for an empty line
+	char Name[10];
+} Preset_t;
+
+static bool LoadPreset(uint8_t Index, Preset_t *pPreset)
+{
+	return SETTINGS_ReadLists(LISTS_FM + (Index * sizeof(*pPreset)), pPreset, sizeof(*pPreset))
+		&& pPreset->Frequency >= 640 && pPreset->Frequency <= 1080;
+}
+
+static uint8_t FindPreset(Preset_t *pPreset)
+{
+	uint8_t i;
+
+	for (i = 0; i < PRESETS; i++) {
+		if (LoadPreset(i, pPreset) && pPreset->Frequency == gSettings.FmFrequency) {
+			break;
+		}
+	}
+
+	return i;
+}
+
+bool FM_GetPresetName(char *pName)
+{
+	Preset_t Preset;
+
+	if (FindPreset(&Preset) == PRESETS) {
+		return false;
+	}
+	memcpy(pName, Preset.Name, sizeof(Preset.Name));
+
+	return true;
+}
+
+void FM_NextPreset(bool bForward)
+{
+	Preset_t Preset;
+	uint8_t Index = FindPreset(&Preset);
+	uint8_t i;
+
+	if (Index == PRESETS) {
+		Index = bForward ? PRESETS - 1 : 0;
+	}
+	for (i = 0; i < PRESETS; i++) {
+		Index = (Index + (bForward ? 1 : PRESETS - 1)) % PRESETS;
+		if (LoadPreset(Index, &Preset)) {
+			gSettings.FmFrequency = Preset.Frequency;
+			SETTINGS_SaveLater();
+			UI_DrawFMFrequency(gSettings.FmFrequency);
+			FM_Play();
+			break;
+		}
+	}
+}
+
+// Take the station into the list, or out of it. True if it is in it now
+bool FM_TogglePreset(void)
+{
+	Preset_t Preset;
+	uint8_t Index = FindPreset(&Preset);
+	const bool bAdd = Index == PRESETS;
+
+	if (bAdd) {
+		for (Index = 0; Index < PRESETS && LoadPreset(Index, &Preset); Index++) {
+		}
+		if (Index == PRESETS) {
+			return false;	// full
+		}
+		memcpy(Preset.Name, "Preset    ", sizeof(Preset.Name));
+		Preset.Name[7] = '0' + ((Index + 1) / 10);
+		Preset.Name[8] = '0' + ((Index + 1) % 10);
+		Preset.Frequency = gSettings.FmFrequency;
+	} else {
+		memset(&Preset, 0xFF, sizeof(Preset));
+	}
+	SETTINGS_WriteLists(LISTS_FM + (Index * sizeof(Preset)), &Preset, sizeof(Preset));
+	UI_DrawFMFrequency(gSettings.FmFrequency);
+
+	return bAdd;
 }
 
 bool FM_CheckSignal(void)

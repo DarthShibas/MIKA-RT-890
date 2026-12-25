@@ -101,7 +101,9 @@ enum {
 	MENU_SCANLIST_7,
 	MENU_SCANLIST_8,
 	MENU_LIST_TO_SCAN,
-
+	MENU_LIST_NAME,
+	MENU_CH_SCAN,
+	MENU_STANDBY,
 };
 
 extern uint32_t gSettingGolay;

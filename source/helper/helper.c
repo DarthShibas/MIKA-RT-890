@@ -14,11 +14,16 @@
  *     limitations under the License.
  */
 
+#include "app/fm.h"
+#include "driver/backlight.h"
 #include "driver/pins.h"
+#include "driver/st7735s.h"
 #include "helper/helper.h"
 #include "misc.h"
 #include "radio/scheduler.h"
 #include "radio/settings.h"
+#include "ui/main.h"
+#include "ui/theme.h"
 
 char gShortString[10];
 
@@ -41,12 +46,54 @@ uint16_t TIMER_Calculate(uint16_t Setting)
 	}
 }
 
+static bool bRepaint;
+static bool bFewColors;
+
+// The backlight's time is over: nothing more to see, or a very dim screen, white on black
+void SCREEN_Standby(void)
+{
+	if (gExtendedSettings.Standby) {
+		if (gScreenMode == SCREEN_MAIN && !gReceptionMode) {
+			gDimmed = true;
+			THEME_Set(gTheme);
+			BACKLIGHT_Set(BACKLIGHT_OFF);
+			UI_Repaint();
+			bRepaint = false;
+		} else {
+			// A menu stays as it is. The display's own mode of eight colors makes its background black
+			ST7735S_SendCommand(ST7735S_CMD_IDMON);
+			bFewColors = true;
+		}
+	}
+	BACKLIGHT_Set(gExtendedSettings.Standby);
+}
+
+// From the main loop: the colors are back at once, the picture as soon as there is time
+void SCREEN_Update(void)
+{
+	if (bRepaint) {
+		bRepaint = false;
+		if (gScreenMode == SCREEN_MAIN && !gReceptionMode && !gFlashlightMode) {
+			UI_Repaint();
+		}
+	}
+}
+
 void SCREEN_TurnOn(void)
 {
 	if (gSettings.bEnableDisplay) {
 		gEnableBlink = false;
 		STANDBY_Counter = 0;
-		gpio_bits_set(GPIOA, BOARD_GPIOA_LCD_RESX);
+		if (bFewColors) {
+			bFewColors = false;
+			ST7735S_SendCommand(ST7735S_CMD_IDMOFF);
+		}
+		if (gDimmed) {
+			gDimmed = false;
+			THEME_Set(gTheme);
+			bRepaint = true;
+		}
+		BACKLIGHT_Set(BACKLIGHT_FULL);
 	}
 }
 

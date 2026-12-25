@@ -21,6 +21,8 @@
 #include <stdint.h>
 
 void BK1080_Init(void);
+// Waits until the chip says that it is on the channel. False if it isn't
+bool BK1080_WaitTuned(uint16_t Channel);
 void BK1080_WriteRegisters(uint8_t Index, const uint8_t *pValues, uint8_t Size);
 void BK1080_ReadRegisters(uint8_t Index, uint8_t *pValues, uint8_t Size);
 

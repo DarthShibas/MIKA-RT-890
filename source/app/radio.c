@@ -219,6 +219,16 @@ void RADIO_Init(void)
 
 void RADIO_Tune(uint8_t Vfo)
 {
+	if (gRadioMode == RADIO_MODE_RX) {
+		// Tuned away from something that is being heard: the speaker closes, or the noise of the next channel comes out
+		BK4819_SetAF(BK4819_AF_MUTE);
+		SPEAKER_TurnOff(SPEAKER_OWNER_RX);
+		PTT_ClearLock(PTT_LOCK_INCOMING);
+		PTT_ClearLock(PTT_LOCK_BUSY);
+		gRxLinkCounter = 0;
+		gNoToneCounter = 0;
+	}
+	gNoaaTone = 0;
 	gMainVfo = &gVfoState[Vfo];
 	if (Vfo != 2) {
 		gNoaaMode = false;
@@ -388,6 +398,7 @@ void RADIO_NoaaRetune(void)
 {
 	gReceptionMode = false;
 	gReceivingAudio = false;
+	gAlertTimer = 0;
 	if (gRadioMode == RADIO_MODE_RX) {
 		RADIO_EndAudio();
 	}

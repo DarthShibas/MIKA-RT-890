@@ -85,6 +85,6 @@ SECTIONS
 		. = ALIGN(4);
 	} >RAM
 
-	ASSERT(_eflash_used <= ORIGIN(FLASH) + LENGTH(FLASH), "MIKA does not fit")
+	/* The Makefile checks the size of the finished file (lld applies an ASSERT here before the layout is final) */
 }
 

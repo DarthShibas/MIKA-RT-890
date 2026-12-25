@@ -14,9 +14,10 @@
  *     limitations under the License.
  */
 
-	#include "app/fm.h"
+#include "app/fm.h"
 #include "app/radio.h"
 #include "driver/bk4819.h"
+#include "driver/speaker.h"
 #include "helper/helper.h"
 #include "misc.h"
 #include "radio/scheduler.h"
@@ -24,39 +25,51 @@
 #include "task/vox.h"
 #include "ui/helper.h"
 
+// How far above the background a voice has to be
 static const uint16_t gVoxTable[10] = {
-	0x0000,
-	0x0002,
-	0x0004,
-	0x0006,
-	0x000A,
-	0x003C,
-	0x006E,
-	0x00A0,
-	0x00D2,
-	0x0104,
+	0x0000, 0x0002, 0x0004, 0x0006, 0x000A, 0x003C, 0x006E, 0x00A0, 0x00D2, 0x0104,
 };
 
 volatile uint16_t gVoxRssiUpdateTimer;
+volatile uint16_t gVoxHold;
 uint16_t VOX_Counter;
 bool VOX_IsTransmitting;
 
+// What the microphone hears when nobody speaks. A fixed limit instead of this kept the radio transmitting wherever it is
+// louder than the limit, and with that deaf to its keys
+static uint16_t Background = 0xFFFF;
+
 static bool CheckStatus(void)
 {
-	uint16_t Value;
+	const uint16_t Value = BK4819_ReadRegister(0x64);
+	const uint16_t Margin = gVoxTable[gSettings.VoxLevel] + 150;
+	static uint8_t Slow;
 
-	Value = BK4819_ReadRegister(0x64);
-	if (Value >= gVoxTable[gSettings.VoxLevel] + 150) {
-		return true;
+	if (Value < Background) {
+		Background -= (Background - Value + 3) / 4;	// down at once, in every pause between words
+	} else if (Background < 20000 && (gRadioMode != RADIO_MODE_TX || (++Slow & 1) == 0)) {
+		Background += 1 + (Background / 256);
 	}
-	if (Value <= gVoxTable[gSettings.VoxLevel] + 145) {
-		return false;
+	if (VOX_IsTransmitting) {
+		return Value > Background + (Background / 2) + Margin - 5;
 	}
 
-	return VOX_IsTransmitting;
+	return Value >= (Background * 2) + Margin;
 }
 
 // Public
+
+void VOX_Stop(uint16_t Hold)
+{
+	gVoxHold = Hold;
+	if (VOX_IsTransmitting) {
+		VOX_IsTransmitting = false;
+		VOX_Counter = 0;
+		if (gRadioMode == RADIO_MODE_TX) {
+			RADIO_EndTX();
+		}
+	}
+}
 
 void VOX_Update(void)
 {
@@ -74,40 +87,53 @@ void VOX_Update(void)
 
 void Task_VoxUpdate(void)
 {
-	if (gSettings.Vox && gPttLock == 0 && !gSaveMode && gScreenMode == SCREEN_MAIN && VOX_Timer == 0) {
-		if (SCHEDULER_CheckTask(TASK_VOX)
-			&& gFM_Mode == FM_MODE_OFF
-			&& !gDTMF_InputMode) {
-			bool bFlag;
+	bool bVoice;
 
-			SCHEDULER_ClearTask(TASK_VOX);
+	if (!gSettings.Vox || !SCHEDULER_CheckTask(TASK_VOX)) {
+		return;
+	}
+	SCHEDULER_ClearTask(TASK_VOX);
 
-			bFlag = CheckStatus();
-			if (!bFlag || gRadioMode != RADIO_MODE_QUIET) {
-				if (!bFlag && gRadioMode == RADIO_MODE_TX) {
-					uint16_t Delay;
+	if (gRadioMode == RADIO_MODE_TX) {
+		if (!VOX_IsTransmitting) {
+			return;		// PTT
+		}
+		bVoice = CheckStatus();
+		VOX_Update();
+		if (bVoice) {
+			VOX_Counter = 0;
+		} else if (VOX_Counter++ / 64 >= gSettings.VoxDelay) {
+			VOX_Stop(300);
+		}
+		return;
+	}
+	VOX_IsTransmitting = false;
 
-					Delay = VOX_Counter++ / 64;
-					if (Delay >= gSettings.VoxDelay) {
-						VOX_IsTransmitting = false;
-						VOX_Counter = 0;
-						RADIO_EndTX();
-					}
-					VOX_Update();
-				} else {
-					if (VOX_IsTransmitting) {
-						VOX_Update();
-					}
-					VOX_Counter = 0;
-				}
-			} else {
-				if (VOX_Counter++ > 4) {
-					VOX_IsTransmitting = true;
-					SCREEN_TurnOn();
-					RADIO_StartTX(true);
-				}
-			}
+	if (gRadioMode != RADIO_MODE_QUIET || SPEAKER_State) {
+		// Not by what comes out of the radio's own speaker
+		VOX_Counter = 0;
+		if (gVoxHold < 500) {
+			gVoxHold = 500;
+		}
+		return;
+	}
+	if (gSaveMode || gPttLock || gVoxHold || VOX_Timer || gScreenMode != SCREEN_MAIN || gFM_Mode != FM_MODE_OFF
+			|| gDTMF_InputMode || gScannerMode || gReceptionMode || gFlashlightMode || gEnableLocalAlarm) {
+		VOX_Counter = 0;
+		if (!gSaveMode) {
+			CheckStatus();
+		}
+		return;
+	}
+	if (!CheckStatus()) {
+		VOX_Counter = 0;
+	} else if (VOX_Counter++ > 4) {
+		VOX_Counter = 0;
+		VOX_IsTransmitting = true;
+		SCREEN_TurnOn();
+		RADIO_StartTX(true);
+		if (gRadioMode != RADIO_MODE_TX) {
+			VOX_Stop(5000);	// not allowed here
 		}
 	}
 }
-

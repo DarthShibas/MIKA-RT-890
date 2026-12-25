@@ -15,6 +15,7 @@
  */
 
 #include "app/css.h"
+#include "app/fm.h"
 #include "app/menu.h"
 #include "app/radio.h"
 #include "driver/battery.h"
@@ -37,7 +38,7 @@ static const uint8_t FontSmall[48][5] = {
 	{ 0x00, 0x00, 0x00, 0x00, 0x00 },
 	{ 0x10, 0x10, 0x10, 0x10, 0x10 },
 	{ 0x00, 0x00, 0x80, 0x00, 0x00 },
-	{ 0x40, 0x20, 0x10, 0x80, 0x40 },
+	{ 0x40, 0x20, 0x10, 0x08, 0x04 },
 	{ 0xFE, 0x82, 0x82, 0x82, 0xFE },
 	{ 0x00, 0x00, 0x00, 0x00, 0xFE },
 	{ 0xF2, 0x92, 0x92, 0x92, 0x9E },
@@ -505,6 +506,24 @@ void UI_DrawDTMF(void)
 	gColorBackground = COLOR_BACKGROUND;
 }
 
+// The name it has in the preset list. (The chip has no RDS)
+static void UI_DrawFMName(void)
+{
+	char Name[10];
+	uint8_t Size;
+
+	DISPLAY_Fill(74, 158, 63, 81, COLOR_BACKGROUND);
+	if (FM_GetPresetName(Name)) {
+		for (Size = 0; Size < 10 && Name[Size] >= ' ' && Name[Size] <= '~'; Size++) {
+		}
+		while (Size && Name[Size - 1] == ' ') {
+			Size--;
+		}
+		gColorForeground = COLOR_YELLOW;
+		UI_DrawString(156 - (Size * 8), 80, Name, Size);
+	}
+}
+
 void UI_DrawFMFrequency(uint16_t Frequency)
 {
 	uint8_t i;
@@ -517,6 +536,7 @@ void UI_DrawFMFrequency(uint16_t Frequency)
 	}
 	gColorForeground = COLOR_INK;
 	FONT_DrawBig(20, 26, gShortString, 5);
+	UI_DrawFMName();
 
 	// The dial: 64 to 108 MHz
 	for (i = 0; i < 45; i++) {
@@ -541,7 +561,7 @@ void UI_DrawFM(void)
 	THEME_Layout(LAYOUT_PLAIN);
 	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
 	gColorForeground = gTitle;
-	UI_DrawString(20, 80, "FM Radio", 8);
+	UI_DrawString(8, 80, "FM Radio", 8);
 	gColorForeground = gAccent;
 	UI_DrawString(112, 46, "MHz", 3);
 }
@@ -793,6 +813,21 @@ void UI_DrawScan(void)
 
 void UI_DrawScanLists(uint8_t Vfo)
 {
+	if (gScannerMode && Vfo == gSettings.CurrentVfo) {
+		// What is being scanned, in the small capitals
+		char Name[10];
+
+		SETTINGS_GetListName(gExtendedSettings.ScanAll ? 8 : gExtendedSettings.CurrentScanList, Name);
+		for (uint8_t i = 0; i < 10; i++) {
+			if (Name[i] >= 'a' && Name[i] <= 'z') {
+				Name[i] -= 32;
+			}
+		}
+		gColorForeground = COLOR_YELLOW;
+		UI_DrawSmallString(26, Vfo ? 2 : 43, "SCAN:", 5);
+		UI_DrawSmallString(62, Vfo ? 2 : 43, Name, 10);
+		return;
+	}
 	for (uint8_t i = 0; i < 8; i++) {
 		const bool bIn = (gVfoState[Vfo].IsInscanList >> i) & 1;
 

@@ -21,6 +21,9 @@ void UI_DrawDialogText(UI_DialogText_t Text, bool bSet)
 		[DIALOG_NO_CH_AVAILABLE] = { "Memory",        "No Channels" },
 		[DIALOG_NO_TX]           = { "Can't Transmit", "Receive Only", "Band Is Off" },
 		[DIALOG_TIME_LIMIT]      = { "Time Limit",    "TX Stopped" },
+		[DIALOG_SCAN_EMPTY]      = { "Scan",          "No Channels" },
+		[DIALOG_ERASE]           = { "Erase All?",    "MENU = Yes" },
+		[DIALOG_FM_PRESET]       = { "FM Preset",     "Added",      "Removed" },
 		[DIALOG_TX_WAIT]         = { "Can't Transmit", "Channel Busy", "Battery Low" },
 	};
 	const char *pTitle = Texts[Text][0];
@@ -30,7 +33,7 @@ void UI_DrawDialogText(UI_DialogText_t Text, bool bSet)
 	gColorBackground = COLOR_PANEL;
 	gColorForeground = COLOR_YELLOW;
 	UI_DrawString(80 - (strlen(pTitle) * 4), 57, pTitle, strlen(pTitle));
-	gColorForeground = Text >= DIALOG_PLEASE_CHARGE ? COLOR_RED : bSet ? COLOR_GREEN : COLOR_BLUE;
+	gColorForeground = Text >= DIALOG_PLEASE_CHARGE && Text != DIALOG_FM_PRESET ? COLOR_RED : bSet ? COLOR_GREEN : COLOR_BLUE;
 	UI_DrawString(80 - (strlen(pText) * 4), 38, pText, strlen(pText));
 	gColorBackground = COLOR_BACKGROUND;
 	gColorForeground = COLOR_FOREGROUND;

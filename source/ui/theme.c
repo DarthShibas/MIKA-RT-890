@@ -20,44 +20,47 @@ typedef struct {
 #define RGB COLOR_RGB
 #define HEX(r, g, b) COLOR_RGB((r) >> 3, (g) >> 2, (b) >> 3)
 
-const char ThemeNames[THEME_COUNT][10] = { "Sunset   ", "Amber    ", "Green    ", "Halloween", "Shiba Inu", "Christmas", "Neon     ", "Arctic   ", "Night Red" };
+const char ThemeNames[THEME_COUNT][12] = {
+	"Default    ", "Spring     ", "Summer     ", "Autumn     ", "Winter     ", "Sunset     ",
+	"Neon       ", "Halloween  ", "Holidays   ", "Shiba Inu  ", "Night Red  ", "Night Green",
+};
 
 static const Theme_t Themes[THEME_COUNT] = {
+	{	// Default
+		{ HEX(56, 60, 68), HEX(16, 18, 22) },
+		{ { HEX(40, 44, 52), HEX(10, 12, 16) }, { HEX(24, 26, 32), HEX(4, 6, 10) } },
+		{ HEX(48, 116, 224), HEX(20, 64, 144) },
+		HEX(104, 176, 255), HEX(216, 224, 236), { HEX(216, 224, 236), HEX(255, 255, 255) }, HEX(255, 255, 255),
+	},
+	{	// Spring
+		{ HEX(206, 92, 146), HEX(92, 40, 92) },
+		{ { HEX(24, 92, 48), HEX(8, 38, 24) }, { HEX(92, 50, 96), HEX(36, 18, 46) } },
+		{ HEX(92, 176, 72), HEX(40, 108, 48) },
+		HEX(255, 150, 196), HEX(210, 255, 150), { HEX(150, 236, 120), HEX(240, 255, 214) }, HEX(255, 255, 255),
+	},
+	{	// Summer
+		{ HEX(0, 150, 204), HEX(0, 84, 150) },
+		{ { HEX(0, 112, 172), HEX(0, 54, 110) }, { HEX(0, 116, 108), HEX(0, 54, 64) } },
+		{ HEX(250, 150, 20), HEX(226, 90, 24) },
+		HEX(255, 214, 40), HEX(255, 236, 120), { HEX(255, 210, 64), HEX(255, 255, 206) }, HEX(255, 255, 255),
+	},
+	{	// Autumn
+		{ HEX(166, 66, 18), HEX(74, 26, 14) },
+		{ { HEX(100, 52, 18), HEX(36, 20, 12) }, { HEX(108, 30, 22), HEX(40, 12, 12) } },
+		{ HEX(210, 104, 18), HEX(146, 50, 14) },
+		HEX(255, 160, 20), HEX(255, 214, 130), { HEX(255, 140, 20), HEX(255, 226, 120) }, HEX(255, 255, 255),
+	},
+	{	// Winter
+		{ HEX(60, 130, 180), HEX(14, 34, 66) },
+		{ { HEX(30, 84, 134), HEX(10, 28, 54) }, { HEX(46, 62, 126), HEX(14, 20, 46) } },
+		{ HEX(90, 170, 220), HEX(40, 92, 150) },
+		HEX(156, 224, 255), HEX(226, 241, 253), { HEX(130, 206, 250), HEX(255, 255, 255) }, HEX(255, 255, 255),
+	},
 	{	// Sunset
 		{ RGB(24, 8, 14), RGB(9, 2, 15) },
 		{ { RGB(0, 15, 15), RGB(2, 7, 11) }, { RGB(13, 5, 14), RGB(6, 2, 9) } },
 		{ RGB(28, 14, 2), RGB(24, 7, 14) },
 		RGB(31, 38, 2), RGB(31, 52, 6), { RGB(31, 44, 12), RGB(31, 63, 28) }, COLOR_WHITE,
-	},
-	{	// Amber
-		{ HEX(120, 80, 30), HEX(50, 35, 24) },
-		{ { HEX(66, 44, 24), HEX(30, 20, 12) }, { HEX(74, 34, 14), HEX(30, 14, 8) } },
-		{ HEX(176, 120, 30), HEX(105, 68, 0) },
-		HEX(255, 176, 0), HEX(238, 220, 176), { HEX(255, 150, 0), HEX(255, 218, 96) }, HEX(255, 255, 255),
-	},
-	{	// Green
-		{ HEX(20, 84, 36), HEX(6, 14, 8) },
-		{ { HEX(16, 58, 26), HEX(6, 22, 10) }, { HEX(10, 50, 44), HEX(4, 20, 18) } },
-		{ HEX(30, 130, 50), HEX(16, 76, 30) },
-		HEX(90, 255, 120), HEX(170, 255, 180), { HEX(70, 235, 100), HEX(206, 255, 176) }, HEX(255, 255, 255),
-	},
-	{	// Halloween
-		{ HEX(196, 78, 10), HEX(44, 22, 58) },
-		{ { HEX(70, 32, 96), HEX(24, 12, 36) }, { HEX(104, 48, 14), HEX(36, 16, 20) } },
-		{ HEX(230, 100, 0), HEX(130, 50, 10) },
-		HEX(124, 222, 60), HEX(255, 150, 24), { HEX(255, 128, 10), HEX(255, 220, 90) }, HEX(255, 255, 255),
-	},
-	{	// Shiba
-		{ HEX(244, 166, 84), HEX(250, 210, 146) },
-		{ { HEX(255, 251, 240), HEX(250, 234, 206) }, { HEX(250, 224, 180), HEX(246, 208, 152) } },
-		{ HEX(244, 156, 68), HEX(250, 200, 126) },
-		HEX(206, 92, 16), HEX(160, 66, 8), { HEX(172, 72, 12), HEX(62, 38, 22) }, HEX(62, 38, 22),
-	},
-	{	// Christmas
-		{ HEX(166, 26, 34), HEX(90, 12, 20) },
-		{ { HEX(20, 88, 48), HEX(8, 34, 20) }, { HEX(124, 22, 30), HEX(50, 8, 14) } },
-		{ HEX(204, 40, 46), HEX(130, 20, 28) },
-		HEX(255, 214, 80), HEX(255, 230, 140), { HEX(240, 200, 90), HEX(255, 255, 250) }, HEX(255, 255, 255),
 	},
 	{	// Neon
 		{ HEX(120, 22, 126), HEX(14, 8, 40) },
@@ -65,11 +68,23 @@ static const Theme_t Themes[THEME_COUNT] = {
 		{ HEX(230, 40, 180), HEX(100, 20, 140) },
 		HEX(0, 226, 250), HEX(255, 120, 222), { HEX(0, 214, 240), HEX(214, 250, 255) }, HEX(255, 255, 255),
 	},
-	{	// Arctic
-		{ HEX(60, 130, 180), HEX(14, 34, 66) },
-		{ { HEX(30, 84, 134), HEX(10, 28, 54) }, { HEX(46, 62, 126), HEX(14, 20, 46) } },
-		{ HEX(90, 170, 220), HEX(40, 92, 150) },
-		HEX(156, 224, 255), HEX(226, 241, 253), { HEX(130, 206, 250), HEX(255, 255, 255) }, HEX(255, 255, 255),
+	{	// Halloween
+		{ HEX(196, 78, 10), HEX(44, 22, 58) },
+		{ { HEX(70, 32, 96), HEX(24, 12, 36) }, { HEX(104, 48, 14), HEX(36, 16, 20) } },
+		{ HEX(230, 100, 0), HEX(130, 50, 10) },
+		HEX(124, 222, 60), HEX(255, 150, 24), { HEX(255, 128, 10), HEX(255, 220, 90) }, HEX(255, 255, 255),
+	},
+	{	// Holidays
+		{ HEX(166, 26, 34), HEX(90, 12, 20) },
+		{ { HEX(20, 88, 48), HEX(8, 34, 20) }, { HEX(124, 22, 30), HEX(50, 8, 14) } },
+		{ HEX(204, 40, 46), HEX(130, 20, 28) },
+		HEX(255, 214, 80), HEX(255, 230, 140), { HEX(240, 200, 90), HEX(255, 255, 250) }, HEX(255, 255, 255),
+	},
+	{	// Shiba
+		{ HEX(244, 166, 84), HEX(250, 210, 146) },
+		{ { HEX(255, 251, 240), HEX(250, 234, 206) }, { HEX(250, 224, 180), HEX(246, 208, 152) } },
+		{ HEX(244, 156, 68), HEX(250, 200, 126) },
+		HEX(206, 92, 16), HEX(160, 66, 8), { HEX(172, 72, 12), HEX(62, 38, 22) }, HEX(62, 38, 22),
 	},
 	{	// Night Red
 		{ RGB(6, 12, 6), 0 },
@@ -77,6 +92,16 @@ static const Theme_t Themes[THEME_COUNT] = {
 		{ RGB(10, 20, 10), RGB(6, 12, 6) },
 		RGB(26, 52, 26), RGB(24, 48, 24), { RGB(27, 54, 27), COLOR_WHITE }, COLOR_WHITE,
 	},
+	{	// Night Green
+		{ RGB(6, 12, 6), 0 },
+		{ { RGB(2, 4, 2), 0 }, { RGB(2, 4, 2), 0 } },
+		{ RGB(10, 20, 10), RGB(6, 12, 6) },
+		RGB(26, 52, 26), RGB(24, 48, 24), { RGB(27, 54, 27), COLOR_WHITE }, COLOR_WHITE,
+	},
+};
+
+static const Theme_t Standby = {
+	{ 0, 0 }, { { 0, 0 }, { 0, 0 } }, { 0, 0 }, RGB(20, 40, 20), COLOR_WHITE, { COLOR_WHITE, COLOR_WHITE }, COLOR_WHITE,
 };
 
 // [on a light screen]
@@ -90,6 +115,7 @@ static const uint16_t Palettes[2][7] = {
 
 uint16_t gPalette[8];
 uint8_t gTheme;
+bool gDimmed;
 uint16_t gRowBack[128];
 uint16_t gRowFore[128];
 uint16_t gAccent;
@@ -148,7 +174,7 @@ static void PaintCard(uint8_t Vfo)
 	uint8_t i;
 
 	CardState[Vfo] = State;
-	Ramp(gRowBack, Y0, Y0 + 41, State == CARD_TX ? CardTX[bLight] : State == CARD_RX ? CardRX[bLight] : pTheme->Card[Vfo]);
+	Ramp(gRowBack, Y0, Y0 + 41, gDimmed ? Standby.Status : State == CARD_TX ? CardTX[bLight] : State == CARD_RX ? CardRX[bLight] : pTheme->Card[Vfo]);
 	for (i = 0; i < 2; i++) {
 		Digits[i] = State >= CARD_RX && !bLight ? Bright[i] : pTheme->Digits[i];
 		if (State == CARD_IDLE) {	// the VFO that PTT doesn't use steps back
@@ -175,7 +201,7 @@ void THEME_Layout(uint8_t Layout)
 	}
 	Ramp(gRowBack, 0, 127, pPlain);
 	if (Layout == LAYOUT_BOOT) {
-		if (gTheme == 0) {
+		if (gTheme == THEME_SUNSET && !gDimmed) {
 			for (i = 0; i < 3; i++) {
 				Ramp(gRowBack, i * 32, i * 32 + 32, Dawn[i]);
 			}
@@ -225,13 +251,15 @@ bool THEME_Card(uint8_t Vfo)
 void THEME_Set(uint8_t Theme)
 {
 	gTheme = Theme % THEME_COUNT;
-	pTheme = &Themes[gTheme];
+	pTheme = gDimmed ? &Standby : &Themes[gTheme];
 	gAccent = pTheme->Accent;
 	gTitle = pTheme->Title;
 	bLight = pTheme->Ink != COLOR_WHITE;
 	memcpy(gPalette, Palettes[bLight], sizeof(Palettes[0]));
 	COLOR_INK = pTheme->Ink;
-	if (gTheme == THEME_RED) {
+	if (gDimmed) {
+		COLOR_RED = COLOR_GREEN = COLOR_BLUE = COLOR_YELLOW = COLOR_VIOLET = COLOR_WHITE;
+	} else if (gTheme >= THEME_NIGHT) {
 		COLOR_RED = COLOR_GREEN = COLOR_BLUE = COLOR_YELLOW = COLOR_VIOLET = RGB(27, 54, 27);
 	}
 	THEME_Layout(CurrentLayout);
@@ -241,7 +269,7 @@ uint16_t THEME_Meter(uint8_t Level, uint8_t Full)
 {
 	const uint8_t Half = Full / 2;
 
-	if (gTheme == THEME_RED) {
+	if (gTheme >= THEME_NIGHT || gDimmed) {
 		return THEME_Mix(RGB(12, 24, 12), COLOR_WHITE, Level, Full);
 	}
 
@@ -258,7 +286,7 @@ uint16_t THEME_Heat(uint8_t Level, uint8_t Full)
 	};
 	uint16_t Position;
 
-	if (gTheme == THEME_RED) {
+	if (gTheme >= THEME_NIGHT || gDimmed) {
 		return THEME_Mix(RGB(2, 4, 2), COLOR_WHITE, Level < Full ? Level : Full, Full);
 	}
 	Position = (Level < Full ? Level : Full - 1) * 5;
@@ -268,6 +296,9 @@ uint16_t THEME_Heat(uint8_t Level, uint8_t Full)
 
 void THEME_Chip(uint8_t X, uint8_t Y, const char *pString, uint8_t Size, uint16_t Color)
 {
+	if (gDimmed) {
+		Color = 0;
+	}
 	DISPLAY_Fill(X - 2, X + (Size * 6), Y - 1, Y + 7, Color);
 	gColorBackground = Color;
 	gColorForeground = COLOR_WHITE;

@@ -14,6 +14,7 @@
  *     limitations under the License.
  */
 
+#include <string.h>
 #include "misc.h"
 #include "app/spectrum.h"
 #include "app/radio.h"
@@ -64,9 +65,11 @@ static uint8_t bNarrow;
 static uint16_t RssiLow;
 static uint16_t RssiHigh;
 static uint8_t bHold;
-FreqPreset CurrentBandInfo;
-uint8_t CurrentBandIndex;
-uint8_t bInBand = FALSE;
+static uint8_t CurrentBandIndex;
+static uint8_t bInBand;
+static bool bLocked;	// a band was chosen: the view doesn't leave it, and UP and DOWN go from signal to signal
+static bool bJump;	// to another point: listen there at once
+static int8_t Seek;	// the signal to go to is on the next page of the band
 static uint8_t DisplayMode;
 
 static const uint8_t BarScale = 40;
@@ -123,7 +126,6 @@ void GetCurrentBand(void) {
 		CurrentBandIndex = i;
 		if (FreqCenter < FreqPresets[i].EndFreq) {
 			bInBand = TRUE;
-			CurrentBandInfo = FreqPresets[i];
 			break;
 		}
 	}
@@ -149,7 +151,7 @@ void DrawLabels(void) {
 
 	gColorForeground = gTitle;
 	if (!DisplayMode) {
-		UI_DrawSmallString(2, 84, bInBand ? CurrentBandInfo.Name : "              ", 14);
+		UI_DrawSmallString(2, 84, bInBand ? FreqPresets[CurrentBandIndex].Name : "              ", 14);
 	}
 
 	gColorForeground = COLOR_BLUE;
@@ -199,10 +201,27 @@ void DrawLabels(void) {
 	}
 }
 
+void SetStepCount(void) {
+	if (!DisplayMode) {
+		CurrentStepCount = 160 >> CurrentStepCountIndex;	
+	} else {
+		CurrentStepCount = 128 >> CurrentStepCountIndex;
+	}
+}
+
 void SetFreqMinMax(bool getCurrentBand) {
 	const uint32_t Lowest = 1000000;	// what the chip can tune to
 	const uint32_t Highest = 130000000;
 
+	SetStepCount();
+	if (bLocked) {
+		const uint32_t Last = (FreqPresets[CurrentBandIndex].EndFreq - FreqMin) / CurrentFreqStep;
+
+		if (CurrentStepCount > Last) {
+			CurrentStepCount = Last + 1;
+		}
+		FreqCenter = FreqMin + (CurrentFreqStep * (CurrentStepCount >> 1));
+	}
 	CurrentFreqChangeStep = CurrentFreqStep * (CurrentStepCount >> 1);
 	if (FreqCenter < Lowest + CurrentFreqChangeStep || FreqCenter > 0xF0000000U) {
 		FreqCenter = Lowest + CurrentFreqChangeStep;
@@ -215,7 +234,7 @@ void SetFreqMinMax(bool getCurrentBand) {
 		CurrentFreqIndex = 0;
 	}
 	CurrentFreq = FreqMin + (CurrentFreqIndex * CurrentFreqStep);
-	if (getCurrentBand) {
+	if (getCurrentBand && !bLocked) {
 		GetCurrentBand();
 	}
 	FREQUENCY_SelectBand(FreqCenter);
@@ -223,17 +242,9 @@ void SetFreqMinMax(bool getCurrentBand) {
 	RssiValue[CurrentFreqIndex] = 0; // Force a rescan
 }
 
-void SetStepCount(void) {
-	if (!DisplayMode) {
-		CurrentStepCount = 160 >> CurrentStepCountIndex;	
-	} else {
-		CurrentStepCount = 128 >> CurrentStepCountIndex;
-	}
-}
-
 void IncrementStepIndex(void) {
 	CurrentStepCountIndex = (CurrentStepCountIndex + 1) % STEPS_COUNT;
-	SetStepCount();
+	bRestartScan = TRUE;
 	SetFreqMinMax(true);
 	DrawLabels();
 }
@@ -241,6 +252,7 @@ void IncrementStepIndex(void) {
 void IncrementFreqStepIndex(void) {
 	CurrentFreqStepIndex = (CurrentFreqStepIndex + 1) % 10;
 	CurrentFreqStep = FREQUENCY_GetStep(CurrentFreqStepIndex);
+	bRestartScan = TRUE;
 	SetFreqMinMax(true);
 	DrawLabels();
 }
@@ -256,8 +268,16 @@ void ChangeCenterFreq(uint8_t Up) {
 	} else {
 		FreqCenter -= CurrentFreqChangeStep;
 	}
+	bRestartScan = TRUE;
 	SetFreqMinMax(true);
 	DrawLabels();
+}
+
+static void GoTo(uint8_t Index)
+{
+	CurrentFreqIndex = Index;
+	CurrentFreq = FreqMin + (Index * CurrentFreqStep);
+	bJump = true;
 }
 
 void ChangeHoldFreq(uint8_t Up) {
@@ -266,7 +286,79 @@ void ChangeHoldFreq(uint8_t Up) {
 	} else {
 		CurrentFreqIndex = (CurrentFreqIndex + CurrentStepCount -1) % CurrentStepCount;
 	}
-	CurrentFreq = FreqMin + (CurrentFreqIndex * CurrentFreqStep);
+	GoTo(CurrentFreqIndex);
+}
+
+// The view on another part of the band, for bands with more channels than the screen has points
+static void ChangePage(int8_t Way)
+{
+	const FreqPreset *pBand = &FreqPresets[CurrentBandIndex];
+	uint32_t Span;
+
+	CurrentFreqIndex = 0;
+	SetStepCount();
+	Span = CurrentFreqStep * CurrentStepCount;
+	if (Way > 0) {
+		FreqMin += Span;
+		if (FreqMin >= pBand->EndFreq) {
+			FreqMin = pBand->StartFreq;
+		}
+	} else if (Way < 0) {
+		if (FreqMin < pBand->StartFreq + Span) {
+			FreqMin = pBand->StartFreq + ((pBand->EndFreq - 1 - pBand->StartFreq) / Span) * Span;
+		} else {
+			FreqMin -= Span;
+		}
+	} else {
+		FreqMin = pBand->StartFreq;
+	}
+	memset(RssiValue, 0, sizeof(RssiValue));
+	SetFreqMinMax(false);
+	bRestartScan = TRUE;
+	DrawLabels();
+}
+
+// To the next point that stands out, up or down the band
+static void NextSignal(int8_t Way)
+{
+	uint32_t Sum = 0;
+	uint16_t Level;
+	uint8_t i, n;
+
+	Seek = 0;
+	for (i = 0; i < CurrentStepCount; i++) {
+		Sum += RssiValue[i];
+	}
+	Level = Sum / CurrentStepCount;
+	i = CurrentFreqIndex;
+	for (n = 0; n <= CurrentStepCount; n++) {
+		uint16_t Rssi;
+
+		i += Way;
+		if (i >= CurrentStepCount) {	// also below 0
+			if (CurrentStepCount * CurrentFreqStep < FreqPresets[CurrentBandIndex].EndFreq - FreqPresets[CurrentBandIndex].StartFreq) {
+				ChangePage(Way);
+				Seek = Way;
+				return;
+			}
+			i = Way > 0 ? 0 : CurrentStepCount - 1;
+		}
+		Rssi = RssiValue[i];
+		if (Rssi > Level + 14 && (i == 0 || Rssi >= RssiValue[i - 1]) && (i + 1 == CurrentStepCount || Rssi > RssiValue[i + 1])) {
+			Level = (Level + Rssi) / 2;
+			if (SquelchLevel > Level) {
+				SquelchLevel = Level;
+			}
+			bResetSquelch = FALSE;
+			bHold = TRUE;
+			GoTo(i);
+			DrawLabels();
+			return;
+		}
+	}
+	if (CurrentFreqIndex >= CurrentStepCount) {
+		CurrentFreqIndex = 0;
+	}
 }
 
 void ChangeSquelchLevel(uint8_t Up) {
@@ -284,33 +376,30 @@ void ChangeBandPreset(uint8_t Up) {
 
 	PresetCount = sizeof(FreqPresets) / sizeof(FreqPresets[0]);
 
-	if (Up) {
+	if (!bLocked && bInBand) {
+		// The first press: the band that is on the screen
+	} else if (Up) {
 		CurrentBandIndex = (CurrentBandIndex + 1) % PresetCount;
 	} else {
 		CurrentBandIndex = (CurrentBandIndex + PresetCount - 1) % PresetCount;
 	}
 
 	bInBand = TRUE;
+	bLocked = true;
+	bHold = FALSE;
+	Seek = 0;
 
-	CurrentStepCountIndex = FreqPresets[CurrentBandIndex].StepCountIndex;
-	SetStepCount();
+	CurrentStepCountIndex = 0;
 
 	CurrentFreqStepIndex = FreqPresets[CurrentBandIndex].StepSizeIndex;
 	CurrentFreqStep = FREQUENCY_GetStep(CurrentFreqStepIndex);
-	CurrentBandInfo = FreqPresets[CurrentBandIndex];
-	FreqCenter = FreqPresets[CurrentBandIndex].StartFreq + (CurrentFreqStep * (CurrentStepCount >> 1));
-	SetFreqMinMax(false);
-
 	CurrentModulation = FreqPresets[CurrentBandIndex].ModulationType;
 
 	bNarrow = FreqPresets[CurrentBandIndex].bNarrow;
 	BK4819_WriteRegister(0x43, (bNarrow) ? 0x4048 : 0x3028);
 
-	bRestartScan = TRUE;
 	bResetSquelch = TRUE;
-
-	DrawCurrentFreq((bRXMode) ? COLOR_GREEN : COLOR_BLUE);
-	DrawLabels();
+	ChangePage(0);
 }
 
 void ChangeDisplayMode(void) {
@@ -320,7 +409,6 @@ void ChangeDisplayMode(void) {
 	ST7735S_Init();
 
 	CurrentStepCountIndex = 0;
-	SetStepCount();
 	SetFreqMinMax(true);
 	if (DisplayMode) {
 		ST7735S_defineScrollArea(SCROLL_LEFT_MARGIN, SCROLL_RIGHT_MARGIN);
@@ -374,6 +462,7 @@ void JumpToVFO(void) {
 
 	SETTINGS_SaveGlobals();
 	gVfoState[gSettings.CurrentVfo].bIsNarrow = bNarrow;
+	gVfoState[gSettings.CurrentVfo].gModulationType = CurrentModulation;
 	CHANNELS_UpdateVFOFreq(CurrentFreq);
 
 	bExit = TRUE;
@@ -395,6 +484,9 @@ void DrawSpectrum(uint16_t ActiveBarColor) {
 		if (Power < BarScale) {
 			DISPLAY_Fill(X0, X1, BarY + Power + 1, BarY + BarScale, COLOR_BACKGROUND);
 		}
+	}
+	if (CurrentStepCount * BarWidth < 160) {
+		DISPLAY_Fill(CurrentStepCount * BarWidth, 159, BarY, BarY + BarScale, COLOR_BACKGROUND);
 	}
 	DISPLAY_Fill(0, 159, BarY + Squelch, BarY + Squelch, COLOR_RED);
 }
@@ -420,14 +512,14 @@ void DrawWaterfall()
 
 	for (uint8_t i = 0; i < 127; i++)
 	{		
-		uint16_t wf = GetAdjustedLevel(RssiValue[i], RssiLow, High, 100);
+		uint16_t wf = GetAdjustedLevel(RssiValue[(i * CurrentStepCount) / 128], RssiLow, High, 100);
 		wf = THEME_Heat(wf, 101);
 
 		ST7735S_SendU16(wf); // write to screen using waterfall color from palette
 	}
 
 	DISPLAY_DrawRectangle1(52, 0, 128, 3, COLOR_BACKGROUND);
-	DISPLAY_DrawRectangle1(52, CurrentFreqIndex, 1, 3, COLOR_FOREGROUND);
+	DISPLAY_DrawRectangle1(52, (CurrentFreqIndex * 128) / CurrentStepCount, 1, 3, COLOR_FOREGROUND);
 }
 
 void StopSpectrum(void) {
@@ -464,7 +556,7 @@ void CheckKeys(void) {
 			KeyHoldTimer++;
 		}
 	}
-	if (Key != LastKey || KeyHoldTimer >= 50) {
+	if (Key != LastKey || (KeyHoldTimer >= 50 && !(bLocked && (Key == KEY_UP || Key == KEY_DOWN)))) {
 		KeyHoldTimer = 0;
 		switch (Key) {
 			case KEY_NONE:
@@ -476,17 +568,13 @@ void CheckKeys(void) {
 				JumpToVFO();
 				return;
 			case KEY_UP:
-				if (!bHold) {
-					ChangeCenterFreq(TRUE);
-				} else {
-					ChangeHoldFreq(TRUE);
-				}
-				break;
 			case KEY_DOWN:
-				if (!bHold) {
-					ChangeCenterFreq(FALSE);
+				if (bLocked) {
+					NextSignal(Key == KEY_UP ? 1 : -1);
+				} else if (bHold) {
+					ChangeHoldFreq(Key == KEY_UP);
 				} else {
-					ChangeHoldFreq(FALSE);
+					ChangeCenterFreq(Key == KEY_UP);
 				}
 				break;
 			case KEY_1:
@@ -568,6 +656,31 @@ void Spectrum_StartAudio(void) {
 	SPEAKER_TurnOn(SPEAKER_OWNER_RX);
 }
 
+// Tunes to the signal. The points of the view are 25 kHz apart, so it can be up to 12 kHz beside one: find its middle
+static void Center(void)
+{
+	int32_t Sum = 0;
+	int32_t Weight = 1;
+	int32_t i;
+
+	if (CurrentFreqStep == 2500) {
+		for (i = -4; i <= 4; i++) {
+			int32_t Rssi;
+
+			BK4819_set_rf_frequency(CurrentFreq + (i * 500), TRUE);
+			DELAY_WaitMS(6);
+			Rssi = BK4819_GetRSSI() - SquelchLevel;
+			if (Rssi > 0) {
+				Weight += Rssi;
+				Sum += i * Rssi;
+			}
+		}
+		CurrentFreq = ((CurrentFreq + ((Sum * 500) / Weight) + 250) / 500) * 500;
+	}
+	BK4819_set_rf_frequency(CurrentFreq, TRUE);
+	DELAY_WaitMS(6);
+}
+
 void RunRX(void) {
 	bRXMode = TRUE;
 	Spectrum_StartAudio();
@@ -576,8 +689,15 @@ void RunRX(void) {
 		RssiValue[CurrentFreqIndex] = BK4819_GetRSSI();
 		CheckKeys();
 		if (bExit){
-			RADIO_EndAudio();
-			return;
+			break;
+		}
+		if (bRestartScan) {
+			break;
+		}
+		if (bJump) {
+			bJump = false;
+			Center();
+			RssiValue[CurrentFreqIndex] = BK4819_GetRSSI();
 		}
 		DrawCurrentFreq(COLOR_GREEN);
 		if (!DisplayMode){
@@ -613,6 +733,7 @@ void Spectrum_Loop(void) {
 				RssiLow = 330;
 				RssiHigh = 72;
 				i = 0;
+				FreqToCheck = FreqMin;
 			}
 
 			BK4819_set_rf_frequency(FreqToCheck, TRUE);
@@ -638,6 +759,12 @@ void Spectrum_Loop(void) {
 			if (bExit){
 				return;
 			}
+			if (bJump) {
+				break;
+			}
+		}
+		if (bRestartScan) {
+			continue;
 		}
 
 		if (bResetSquelch) {
@@ -645,9 +772,15 @@ void Spectrum_Loop(void) {
 			SquelchLevel = RssiHigh + 5;
 		}
 
+		if (Seek) {
+			CurrentFreqIndex = Seek > 0 ? 255 : CurrentStepCount;	// just outside: from the page's first or last point
+			NextSignal(Seek);
+			continue;
+		}
+
+		bJump = false;
 		if (RssiValue[CurrentFreqIndex] > SquelchLevel) {
-			BK4819_set_rf_frequency(CurrentFreq, TRUE);
-			DELAY_WaitMS(CurrentScanDelay);
+			Center();
 			RunRX();
 		}
 
@@ -680,8 +813,10 @@ void APP_Spectrum(void) {
 	SquelchLevel = 0;
 	bHold = 0;
 	DisplayMode = 0;
+	bLocked = false;
+	bJump = false;
+	Seek = 0;
 
-	SetStepCount();
 	SetFreqMinMax(true);
 
 	for (int i = 0; i < 8; i++) {

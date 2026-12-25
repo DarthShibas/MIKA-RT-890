@@ -20,6 +20,9 @@
 #include <stdint.h>
 
 extern volatile uint16_t NOAA_NextChannelCountdown;
+extern volatile uint32_t gAlertTimer;	// ms left of an alert that opened by itself
+extern uint16_t gNoaaTone;		// how long the alert tone has been heard
+extern uint8_t gNoaaHeard;		// a bit for each weather channel with a signal
 
 void Task_CheckNOAA(void);
 
