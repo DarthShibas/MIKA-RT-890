@@ -56,6 +56,7 @@ void UI_DrawChannel(uint16_t Channel, uint8_t Vfo);
 void UI_DrawBadge(uint8_t Vfo);
 void UI_DrawDTMF(void);
 void UI_DrawFMFrequency(uint16_t Frequency);
+void UI_FormatFM(uint16_t Frequency);
 void UI_DrawFM(void);
 void UI_DrawFrame(uint8_t X0, uint8_t X1, uint8_t Y0, uint8_t Y1, uint8_t Thickness, uint16_t Color);
 void UI_DrawDialog(void);

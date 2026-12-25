@@ -36,11 +36,9 @@
 #define ST7735_RAMWR 0x2C
 //#define ST7735_RAMRD 0x2E
 
-#define ST7735_SCRLAR 0x33 /* Scroll Area Set */
 //#define ST7735_COLMOD 0x3A
 #define ST7735_MADCTL 0x36
 
-#define ST7735_VSCSAD 0x37 /* Vertical Scroll Start Address of RAM */
 
 //#define ST7735_FRMCTR1 0xB1
 //#define ST7735_FRMCTR2 0xB2
@@ -133,8 +131,6 @@ void ST7735S_SetPosition(uint8_t X, uint8_t Y);
 void ST7735S_SendU16(uint16_t Data);
 void ST7735S_Init(void);
 void ST7735S_SetAddrWindow(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1);
-void ST7735S_defineScrollArea(uint16_t x, uint16_t x2);
-void ST7735S_scroll(uint8_t line);
 
 #endif
 

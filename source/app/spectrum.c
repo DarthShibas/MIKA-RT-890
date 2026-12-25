@@ -15,18 +15,19 @@
  */
 
 #include <string.h>
-#include "misc.h"
-#include "app/spectrum.h"
+#include "app/fm.h"
 #include "app/radio.h"
+#include "app/spectrum.h"
 #include "driver/beep.h"
+#include "driver/bk1080.h"
 #include "driver/bk4819.h"
 #include "driver/delay.h"
 #include "driver/key.h"
 #include "driver/pins.h"
 #include "driver/speaker.h"
-#include "driver/st7735s.h"
 #include "helper/helper.h"
 #include "helper/inputbox.h"
+#include "misc.h"
 #include "radio/channels.h"
 #include "radio/settings.h"
 #include "ui/gfx.h"
@@ -34,801 +35,599 @@
 #include "ui/main.h"
 #include "ui/theme.h"
 
+// Always one whole band. It is measured in steps of a channel, and each column shows the strongest of the steps behind it
 
-#define WATERFALL_RIGHT_MARGIN 0
-#define WATERFALL_LEFT_MARGIN 0
-#define H_WATERFALL_WIDTH 127
+typedef struct {
+	char Name[10];
+	uint8_t Modulation:4;	// 0 FM, 1 AM, 2 SSB
+	uint8_t bNarrow:1;
+	uint8_t bBroadcast:1;	// heard with the FM radio's chip
+	uint8_t Raster;		// 2.5 kHz: what frequencies are multiples of. 0: the steps are the channels
+	uint16_t Step;		// 10 Hz
+	uint32_t Start;
+	uint32_t End;
+} Band_t;
 
-#define SCROLL_LEFT_MARGIN 55
-#define SCROLL_RIGHT_MARGIN 160
+static const Band_t Bands[] = {
+	{ "10M HAM   ", 2, 1, 0, 0,   500,   2800000,   2970000 },
+	{ "6M HAM    ", 2, 1, 0, 2,  1000,   5000000,   5400000 },
+	{ "FM RADIO  ", 0, 0, 1, 0, 20000,   8790000,  10790000 },
+	{ "AIRCRAFT  ", 1, 1, 0, 0,  2500,  11800000,  13700000 },
+	{ "2M HAM    ", 0, 0, 0, 2,  2500,  14400000,  14800000 },
+	{ "EMERGENCY1", 0, 1, 0, 1,  1250,  15080000,  15600000 },	// police, fire, ambulance, local services
+	{ "EMERGENCY2", 0, 1, 0, 1,  1250,  15600000,  16202500 },
+	{ "WEATHER   ", 0, 0, 0, 0,  2500,  16240000,  16255000 },
+	{ "1.25M HAM ", 0, 0, 0, 2,  2500,  22200000,  22500000 },
+	{ "70CM HAM  ", 0, 0, 0, 1,  2500,  42000000,  45000000 },
+	{ "GMRS      ", 0, 0, 0, 0,  1250,  46255000,  46772500 },	// only its 30 channels: see StepFrequency
+	{ "33CM HAM  ", 0, 0, 0, 1,  2500,  90200000,  92800000 },
+	{ "23CM HAM  ", 0, 0, 0, 2,  2500, 124000000, 130000000 },
+};
 
-static uint32_t CurrentFreq;
-static uint8_t CurrentFreqIndex;
-static uint32_t FreqCenter;
-static uint32_t FreqMin;
-static uint32_t FreqMax;
-static uint8_t CurrentModulation;
-static uint8_t CurrentFreqStepIndex;
-static uint32_t CurrentFreqStep;
-static uint32_t CurrentFreqChangeStep;
-static uint8_t CurrentStepCountIndex;
-static uint8_t CurrentStepCount;
-static uint16_t CurrentScanDelay;
-static uint16_t RssiValue[160] = {0};
-static uint16_t SquelchLevel;
-static uint8_t bExit;
-static uint8_t bRXMode;
-static uint8_t bResetSquelch;
-static uint8_t bRestartScan;
-static uint8_t bFilterEnabled;
-static uint8_t bNarrow;
-static uint16_t RssiLow;
-static uint16_t RssiHigh;
-static uint8_t bHold;
-static uint8_t CurrentBandIndex;
-static uint8_t bInBand;
-static bool bLocked;	// a band was chosen: the view doesn't leave it, and UP and DOWN go from signal to signal
-static bool bJump;	// to another point: listen there at once
-static int8_t Seek;	// the signal to go to is on the next page of the band
-static uint8_t DisplayMode;
+#define BANDS		(sizeof(Bands) / sizeof(Bands[0]))
+#define WIDTH		160
+#define BAR_Y		14
+#define BAR_H		44
 
-static const uint8_t BarScale = 40;
-static const uint8_t BarY = 15;
+static const Band_t *pBand;
+static uint8_t BandIndex = 4;
+static uint16_t Points;
+static uint8_t Bars;
+static uint8_t Level[WIDTH];	// 0.5 dB
+static uint16_t Point[WIDTH];	// the strongest step of the column
+static uint8_t Low, High;	// bottom and top of the picture
+static uint8_t Margin = 28;	// how far above the noise a signal is one. 6 and 9 change it
+static uint8_t Selected;	// column
+static uint32_t Freq;
+static uint8_t CloseLevel;
+static uint8_t Modulation;
+static bool bNarrow;
+static bool bHeld;		// a signal was chosen with UP or DOWN
+static bool bListen;		// go there now
+static bool bRestart;
+static bool bExit;
+static bool bBroadcastOn;
 
-void ShiftShortStringRight(uint8_t Start, uint8_t End) {
-	for (uint8_t i = End; i > Start; i--){
-		gShortString[i] = gShortString[i-1];
+static uint32_t StepFrequency(uint16_t Index)
+{
+	uint32_t Frequency = pBand->Start + ((uint32_t)Index * pBand->Step);
+
+	if (pBand->Start == 46255000 && Index >= 15) {
+		Frequency += 46755000 - 46273750;	// GMRS: from 462.7250 on to 467.5500
+	}
+
+	return Frequency;
+}
+
+static uint8_t Measure(uint32_t Frequency, uint8_t Delay)
+{
+	uint16_t Rssi;
+
+	BK4819_set_rf_frequency(Frequency, true);
+	DELAY_WaitMS(Delay);
+	Rssi = BK4819_GetRSSI();
+
+	return Rssi < 72 ? 0 : Rssi > 327 ? 255 : Rssi - 72;
+}
+
+// The noise around a column: the average of what is below the average there
+static uint8_t Noise(uint8_t Bar)
+{
+	const uint8_t From = Bar > 24 ? Bar - 24 : 0;
+	const uint8_t To = Bar + 24 < Bars ? Bar + 24 : Bars - 1;
+	uint32_t Average = 255;
+	uint8_t i, n;
+
+	for (n = 0; n < 3; n++) {
+		uint32_t Sum = 0;
+		uint32_t Count = 0;
+
+		for (i = From; i <= To; i++) {
+			if (Level[i] <= Average) {
+				Sum += Level[i];
+				Count++;
+			}
+		}
+		if (Count) {
+			Average = (Sum + Count - 1) / Count;
+		}
+	}
+
+	return Average;
+}
+
+static uint8_t Threshold(uint8_t Bar)
+{
+	const uint16_t Value = Noise(Bar) + Margin;
+
+	return Value > 250 ? 250 : Value;
+}
+
+static uint8_t Height(uint8_t Value)
+{
+	if (Value <= Low) {
+		return 0;
+	}
+	if (Value >= High) {
+		return BAR_H;
+	}
+
+	return ((Value - Low) * BAR_H) / (High - Low);
+}
+
+static void DrawBar(uint8_t Bar)
+{
+	const uint8_t X0 = (Bar * WIDTH) / Bars;
+	const uint8_t X1 = (((Bar + 1) * WIDTH) / Bars) - 1;
+	const uint8_t Size = Height(Level[Bar]);
+	const uint8_t Line = BAR_Y + Height(Threshold(Bar));
+
+	// The rows have the colors: blue at the bottom to red at the top
+	DISPLAY_Fill(X0, X1, BAR_Y, BAR_Y + Size, Bar == Selected ? COLOR_GREEN : COLOR_FOREGROUND);
+	if (Size < BAR_H) {
+		DISPLAY_Fill(X0, X1, BAR_Y + Size + 1, BAR_Y + BAR_H, COLOR_BACKGROUND);
+	}
+	DISPLAY_Fill(X0, X1, Line, Line, COLOR_RED);
+	DISPLAY_Fill(X0, X1, BAR_Y - 4, BAR_Y - 2, Bar == Selected ? COLOR_GREEN : COLOR_BACKGROUND);
+}
+
+static void DrawBars(void)
+{
+	uint8_t i;
+
+	for (i = 0; i < Bars; i++) {
+		DrawBar(i);
 	}
 }
 
-void DrawCurrentFreq(uint16_t Color) {
+// " 146.9400" or "1296.1000"
+static void FormatFrequency(uint32_t Frequency)
+{
+	uint8_t i;
 
-	gColorForeground = Color;
-	Int2Ascii(CurrentFreq, 8);
-	ShiftShortStringRight(2, 7);
-	gShortString[3] = '.';
-
-	if (!DisplayMode) {
-		UI_DrawString(34, 78, gShortString, 8);
-
-		UI_DrawSmallString(101, 68, Mode[CurrentModulation], 2);
-	} else {
-		UI_DrawSmallString(2, 20, gShortString, 8);
-
-		UI_DrawSmallString(2, 50, Mode[CurrentModulation], 2);
+	Int2Ascii(Frequency / 10, 8);
+	for (i = 8; i > 4; i--) {
+		gShortString[i] = gShortString[i - 1];
 	}
-
-	gColorForeground = Color;
-	ConvertRssiToDbm(RssiValue[CurrentFreqIndex]);
-	if (!DisplayMode) {
-		UI_DrawSmallString(118, 72, gShortString, 4);
-	} else {
-		UI_DrawSmallString(2, 40, gShortString, 4);
-	}
-	
-	gColorForeground = COLOR_RED;
-	ConvertRssiToDbm(SquelchLevel);
-	if (!DisplayMode) {
-		UI_DrawSmallString(118, 60, gShortString, 4);
-	} else {
-		UI_DrawSmallString(29, 40, gShortString, 4);
+	gShortString[4] = '.';
+	for (i = 0; i < 3 && gShortString[i] == '0'; i++) {
+		gShortString[i] = ' ';
 	}
 }
 
-void GetCurrentBand(void) {
-	uint8_t PresetCount;
+static void DrawStatus(const char *pText)
+{
+	gColorForeground = COLOR_GREEN;
+	UI_DrawSmallString(118, 84, pText, 6);
+}
 
-	PresetCount = sizeof(FreqPresets) / sizeof(FreqPresets[0]);
+static void DrawReadout(void)
+{
+	static const char Mode[3][2] = { "FM", "AM", "SB" };
 
-	bInBand = FALSE;
-	CurrentBandIndex = 0;
-	for (uint8_t i = 0; i < PresetCount && FreqCenter >= FreqPresets[i].StartFreq; i++) {
-		CurrentBandIndex = i;
-		if (FreqCenter < FreqPresets[i].EndFreq) {
-			bInBand = TRUE;
+	gColorForeground = bHeld ? COLOR_GREEN : COLOR_FOREGROUND;
+	FormatFrequency(Freq);
+	UI_DrawString(40, 78, gShortString, 9);
+	gColorForeground = COLOR_BLUE;
+	UI_DrawSmallString(6, 67, Mode[Modulation], 2);
+	UI_DrawSmallCharacter(22, 67, bNarrow ? 'N' : 'W');
+	ConvertRssiToDbm(Level[Selected] + 72);
+	UI_DrawSmallString(130, 67, gShortString, 4);
+}
+
+static void Select(uint8_t Bar)
+{
+	const uint8_t Old = Selected;
+
+	Selected = Bar;
+	Freq = StepFrequency(Point[Bar]);
+	DrawBar(Old);
+	DrawBar(Bar);
+}
+
+static void PrepareReceiver(void)
+{
+	BK4819_SetAF(BK4819_AF_MUTE);
+	FREQUENCY_SelectBand((pBand->Start + pBand->End) / 2);
+	BK4819_EnableFilter(true);
+	BK4819_WriteRegister(0x43, bNarrow ? 0x4048 : 0x3028);
+}
+
+static void StopBroadcast(void)
+{
+	if (bBroadcastOn) {
+		bBroadcastOn = false;
+		FM_PowerOff();
+	}
+}
+
+static void StartBand(void)
+{
+	uint8_t i;
+
+	StopBroadcast();
+	pBand = &Bands[BandIndex];
+	Modulation = pBand->Modulation;
+	bNarrow = pBand->bNarrow;
+	Points = ((pBand->End - pBand->Start) / pBand->Step) + 1;
+	if (pBand->Start == 46255000) {
+		Points = 30;
+	}
+	Bars = Points < WIDTH ? Points : WIDTH;
+	for (i = 0; i < Bars; i++) {
+		Point[i] = ((uint32_t)i * Points) / Bars;
+	}
+	memset(Level, 0, sizeof(Level));
+	Low = 16;
+	High = 116;
+	Selected = 0;
+	Freq = pBand->Start;
+	bHeld = false;
+	bListen = false;
+	bRestart = false;
+	PrepareReceiver();
+
+	DISPLAY_Fill(0, 159, 0, 95, COLOR_BACKGROUND);
+	gColorForeground = gTitle;
+	UI_DrawSmallString(6, 84, pBand->Name, 10);
+	gColorForeground = COLOR_FOREGROUND;
+	FormatFrequency(pBand->Start);
+	UI_DrawSmallString(0, 1, gShortString, 9);
+	FormatFrequency(pBand->End);
+	UI_DrawSmallString(105, 1, gShortString, 9);
+	DrawReadout();
+}
+
+// Is something there, and not just a peak of the noise? It has to stay
+static bool IsActive(uint8_t Bar)
+{
+	const uint8_t Limit = Threshold(Bar);
+	const uint32_t Frequency = StepFrequency(Point[Bar]);
+	uint16_t Sum = 0;
+	uint8_t i;
+
+	for (i = 0; i < 8; i++) {
+		const uint8_t Value = Measure(Frequency, 5);
+
+		Sum += Value;
+		if (Value + 12 < Limit) {
 			break;
 		}
 	}
+	if (i == 8 && Sum / 8 + 4 >= Limit) {
+		CloseLevel = Limit - 10;	// 5 dB less keeps it open
+		return true;
+	}
+	Level[Bar] = Sum / (i == 8 ? 8 : i + 1);
+	DrawBar(Bar);
+
+	return false;
 }
 
-void DrawLabels(void) {
-
-	gColorForeground = COLOR_FOREGROUND;
-
-	Int2Ascii(FreqMin / 10, 7);
-	ShiftShortStringRight(2, 7);
-	gShortString[3] = '.';
-	UI_DrawSmallString(2, 2, gShortString, 8);
-
-	Int2Ascii(FreqMax / 10, 7);
-	ShiftShortStringRight(2, 7);
-	gShortString[3] = '.';
-	if (!DisplayMode) {
-		UI_DrawSmallString(112, 2, gShortString, 8);
-	} else {
-		UI_DrawSmallString(2, 88, gShortString, 8);
-	}
-
-	gColorForeground = gTitle;
-	if (!DisplayMode) {
-		UI_DrawSmallString(2, 84, bInBand ? FreqPresets[CurrentBandIndex].Name : "              ", 14);
-	}
-
-	gColorForeground = COLOR_BLUE;
-	if (!DisplayMode) {
-		gShortString[2] = ' ';
-		Int2Ascii(CurrentStepCount, (CurrentStepCount < 100) ? 2 : 3);
-		UI_DrawSmallString(2, 72, gShortString, 3);
-
-		UI_DrawSmallString(2, 60, StepStrings[CurrentFreqStepIndex], 5);
-	} else {
-		UI_DrawSmallString(2, 72, StepStrings[CurrentFreqStepIndex], 5);
-	}
-
-	Int2Ascii(CurrentScanDelay, (CurrentScanDelay < 10) ? 1 : 2);
-	if (CurrentScanDelay < 10) {
-		gShortString[1] = gShortString[0];
-		gShortString[0] = ' ';
-	}
-
-	if (!DisplayMode) {
-		UI_DrawSmallString(146, 84, gShortString, 2);
-
-		UI_DrawSmallCharacter(152, 72, (bFilterEnabled) ? 'F' : 'U');
-
-		UI_DrawSmallCharacter(152, 60, (bNarrow) ? 'N' : 'W');
-
-		UI_DrawSmallCharacter(136, 84, (bHold) ? 'H' : ' ');
-	} else {
-		UI_DrawSmallString(32, 72, gShortString, 2);
-
-		UI_DrawSmallCharacter(2, 60, (bFilterEnabled) ? 'F' : 'U');
-
-		UI_DrawSmallCharacter(15, 60, (bNarrow) ? 'N' : 'W');
-
-		UI_DrawSmallCharacter(30, 60, (bHold) ? 'H' : ' ');
-	}
-
-	gColorForeground = COLOR_GREY;
-
-	Int2Ascii(CurrentFreqChangeStep / 10, 5);
-	ShiftShortStringRight(0, 5);
-	gShortString[1] = '.';
-	if (!DisplayMode) {
-		UI_DrawSmallString(64, 2, gShortString, 6);
-	} else {
-		UI_DrawSmallString(2, 30, gShortString, 6);
-	}
-}
-
-void SetStepCount(void) {
-	if (!DisplayMode) {
-		CurrentStepCount = 160 >> CurrentStepCountIndex;	
-	} else {
-		CurrentStepCount = 128 >> CurrentStepCountIndex;
-	}
-}
-
-void SetFreqMinMax(bool getCurrentBand) {
-	const uint32_t Lowest = 1000000;	// what the chip can tune to
-	const uint32_t Highest = 130000000;
-
-	SetStepCount();
-	if (bLocked) {
-		const uint32_t Last = (FreqPresets[CurrentBandIndex].EndFreq - FreqMin) / CurrentFreqStep;
-
-		if (CurrentStepCount > Last) {
-			CurrentStepCount = Last + 1;
-		}
-		FreqCenter = FreqMin + (CurrentFreqStep * (CurrentStepCount >> 1));
-	}
-	CurrentFreqChangeStep = CurrentFreqStep * (CurrentStepCount >> 1);
-	if (FreqCenter < Lowest + CurrentFreqChangeStep || FreqCenter > 0xF0000000U) {
-		FreqCenter = Lowest + CurrentFreqChangeStep;
-	} else if (FreqCenter > Highest - CurrentFreqChangeStep) {
-		FreqCenter = Highest - CurrentFreqChangeStep;
-	}
-	FreqMin = FreqCenter - CurrentFreqChangeStep;
-	FreqMax = FreqCenter + CurrentFreqChangeStep;
-	if (CurrentFreqIndex >= CurrentStepCount) {
-		CurrentFreqIndex = 0;
-	}
-	CurrentFreq = FreqMin + (CurrentFreqIndex * CurrentFreqStep);
-	if (getCurrentBand && !bLocked) {
-		GetCurrentBand();
-	}
-	FREQUENCY_SelectBand(FreqCenter);
-	BK4819_EnableFilter(bFilterEnabled);
-	RssiValue[CurrentFreqIndex] = 0; // Force a rescan
-}
-
-void IncrementStepIndex(void) {
-	CurrentStepCountIndex = (CurrentStepCountIndex + 1) % STEPS_COUNT;
-	bRestartScan = TRUE;
-	SetFreqMinMax(true);
-	DrawLabels();
-}
-
-void IncrementFreqStepIndex(void) {
-	CurrentFreqStepIndex = (CurrentFreqStepIndex + 1) % 10;
-	CurrentFreqStep = FREQUENCY_GetStep(CurrentFreqStepIndex);
-	bRestartScan = TRUE;
-	SetFreqMinMax(true);
-	DrawLabels();
-}
-
-void IncrementScanDelay(void) {
-	CurrentScanDelay = (CurrentScanDelay + 2) % 12;
-	DrawLabels();
-}
-
-void ChangeCenterFreq(uint8_t Up) {
-	if (Up) {
-		FreqCenter += CurrentFreqChangeStep;
-	} else {
-		FreqCenter -= CurrentFreqChangeStep;
-	}
-	bRestartScan = TRUE;
-	SetFreqMinMax(true);
-	DrawLabels();
-}
-
-static void GoTo(uint8_t Index)
-{
-	CurrentFreqIndex = Index;
-	CurrentFreq = FreqMin + (Index * CurrentFreqStep);
-	bJump = true;
-}
-
-void ChangeHoldFreq(uint8_t Up) {
-	if (Up) {
-		CurrentFreqIndex = (CurrentFreqIndex + 1) % CurrentStepCount;
-	} else {
-		CurrentFreqIndex = (CurrentFreqIndex + CurrentStepCount -1) % CurrentStepCount;
-	}
-	GoTo(CurrentFreqIndex);
-}
-
-// The view on another part of the band, for bands with more channels than the screen has points
-static void ChangePage(int8_t Way)
-{
-	const FreqPreset *pBand = &FreqPresets[CurrentBandIndex];
-	uint32_t Span;
-
-	CurrentFreqIndex = 0;
-	SetStepCount();
-	Span = CurrentFreqStep * CurrentStepCount;
-	if (Way > 0) {
-		FreqMin += Span;
-		if (FreqMin >= pBand->EndFreq) {
-			FreqMin = pBand->StartFreq;
-		}
-	} else if (Way < 0) {
-		if (FreqMin < pBand->StartFreq + Span) {
-			FreqMin = pBand->StartFreq + ((pBand->EndFreq - 1 - pBand->StartFreq) / Span) * Span;
-		} else {
-			FreqMin -= Span;
-		}
-	} else {
-		FreqMin = pBand->StartFreq;
-	}
-	memset(RssiValue, 0, sizeof(RssiValue));
-	SetFreqMinMax(false);
-	bRestartScan = TRUE;
-	DrawLabels();
-}
-
-// To the next point that stands out, up or down the band
 static void NextSignal(int8_t Way)
 {
-	uint32_t Sum = 0;
-	uint16_t Level;
-	uint8_t i, n;
+	uint8_t Bar = Selected;
+	uint8_t n;
 
-	Seek = 0;
-	for (i = 0; i < CurrentStepCount; i++) {
-		Sum += RssiValue[i];
-	}
-	Level = Sum / CurrentStepCount;
-	i = CurrentFreqIndex;
-	for (n = 0; n <= CurrentStepCount; n++) {
-		uint16_t Rssi;
-
-		i += Way;
-		if (i >= CurrentStepCount) {	// also below 0
-			if (CurrentStepCount * CurrentFreqStep < FreqPresets[CurrentBandIndex].EndFreq - FreqPresets[CurrentBandIndex].StartFreq) {
-				ChangePage(Way);
-				Seek = Way;
-				return;
-			}
-			i = Way > 0 ? 0 : CurrentStepCount - 1;
-		}
-		Rssi = RssiValue[i];
-		if (Rssi > Level + 14 && (i == 0 || Rssi >= RssiValue[i - 1]) && (i + 1 == CurrentStepCount || Rssi > RssiValue[i + 1])) {
-			Level = (Level + Rssi) / 2;
-			if (SquelchLevel > Level) {
-				SquelchLevel = Level;
-			}
-			bResetSquelch = FALSE;
-			bHold = TRUE;
-			GoTo(i);
-			DrawLabels();
+	BK4819_SetAF(BK4819_AF_MUTE);
+	DrawStatus("SEARCH");
+	for (n = 0; n < Bars; n++) {
+		Bar = (Bar + Bars + Way) % Bars;
+		if (Level[Bar] >= Threshold(Bar)
+				&& (Bar == 0 || Level[Bar] >= Level[Bar - 1])
+				&& (Bar == Bars - 1 || Level[Bar] > Level[Bar + 1])
+				&& IsActive(Bar)) {
+			Select(Bar);
+			bHeld = true;
+			bListen = true;
 			return;
 		}
 	}
-	if (CurrentFreqIndex >= CurrentStepCount) {
-		CurrentFreqIndex = 0;
-	}
+	DrawStatus("NONE  ");
 }
 
-void ChangeSquelchLevel(uint8_t Up) {
-	if (Up) {
-		if (SquelchLevel < 330) {
-			SquelchLevel += 2;
-		}
-	} else if (SquelchLevel > 1) {
-		SquelchLevel -= 2;
-	}
-}
-
-void ChangeBandPreset(uint8_t Up) {
-	uint8_t PresetCount;
-
-	PresetCount = sizeof(FreqPresets) / sizeof(FreqPresets[0]);
-
-	if (!bLocked && bInBand) {
-		// The first press: the band that is on the screen
-	} else if (Up) {
-		CurrentBandIndex = (CurrentBandIndex + 1) % PresetCount;
-	} else {
-		CurrentBandIndex = (CurrentBandIndex + PresetCount - 1) % PresetCount;
-	}
-
-	bInBand = TRUE;
-	bLocked = true;
-	bHold = FALSE;
-	Seek = 0;
-
-	CurrentStepCountIndex = 0;
-
-	CurrentFreqStepIndex = FreqPresets[CurrentBandIndex].StepSizeIndex;
-	CurrentFreqStep = FREQUENCY_GetStep(CurrentFreqStepIndex);
-	CurrentModulation = FreqPresets[CurrentBandIndex].ModulationType;
-
-	bNarrow = FreqPresets[CurrentBandIndex].bNarrow;
-	BK4819_WriteRegister(0x43, (bNarrow) ? 0x4048 : 0x3028);
-
-	bResetSquelch = TRUE;
-	ChangePage(0);
-}
-
-void ChangeDisplayMode(void) {
-	DisplayMode ^= 1;
-	bRestartScan = TRUE;
-
-	ST7735S_Init();
-
-	CurrentStepCountIndex = 0;
-	SetFreqMinMax(true);
-	if (DisplayMode) {
-		ST7735S_defineScrollArea(SCROLL_LEFT_MARGIN, SCROLL_RIGHT_MARGIN);
-	}
-	
-	DrawLabels();
-}
-
-void ToggleFilter(void) {
-	bFilterEnabled ^= 1;
-	BK4819_EnableFilter(bFilterEnabled);
-	bResetSquelch = TRUE;
-	bRestartScan = TRUE;
-	DrawLabels();
-}
-
-void ToggleNarrowWide(void) {
-	bNarrow ^= 1;
-	BK4819_WriteRegister(0x43, (bNarrow) ? 0x4048 : 0x3028);
-	DrawLabels();
-}
-
-void IncrementModulation(void) {
-	CurrentModulation = (CurrentModulation + 1) % 3;
-	DrawCurrentFreq((bRXMode) ? COLOR_GREEN : COLOR_BLUE);
-}
-
-uint16_t GetAdjustedLevel(uint16_t Level, uint16_t Low, uint16_t High, uint16_t Scale) {
-	uint16_t Value = 0;
-
-	//		Valid range 72-330, converted to 0-100, scaled to % based on Scale to fit on screen.
-	if (Level < Low) {
-		Level = Low;
-	}
-
-	Value = ((((((Level - Low) * 100) / (High - Low)) * 100) * Scale) / 10000);
-
-	if (Value > Scale) {
-		Value = Scale;
-	} 
-
-	return Value; 
-}
-
-void JumpToVFO(void) {
-	if (WORKMODE(gSettings.CurrentVfo)) {
-		WORKMODE_SET(gSettings.CurrentVfo, FALSE);
-		CHANNELS_LoadVfoModeVfo(gSettings.CurrentVfo);
-	}
-
-
-	SETTINGS_SaveGlobals();
-	gVfoState[gSettings.CurrentVfo].bIsNarrow = bNarrow;
-	gVfoState[gSettings.CurrentVfo].gModulationType = CurrentModulation;
-	CHANNELS_UpdateVFOFreq(CurrentFreq);
-
-	bExit = TRUE;
-}
-
-void DrawSpectrum(uint16_t ActiveBarColor) {
-	const uint8_t BarWidth = 160 / CurrentStepCount;
-	const uint16_t BarLow = RssiLow > 2 ? RssiLow - 2 : 0;
-	const uint16_t BarHigh = RssiHigh < RssiLow + 40 ? RssiLow + 40 : RssiHigh + 5;
-	const uint8_t Squelch = GetAdjustedLevel(SquelchLevel, BarLow, BarHigh, BarScale);
-
-	for (uint8_t i = 0; i < CurrentStepCount; i++) {
-		const uint8_t X0 = i * BarWidth;
-		const uint8_t X1 = X0 + BarWidth - 1;
-		const uint8_t Power = GetAdjustedLevel(RssiValue[i], BarLow, BarHigh, BarScale);
-
-		// The rows have the colors: blue at the bottom to red at the top
-		DISPLAY_Fill(X0, X1, BarY, BarY + Power, i == CurrentFreqIndex ? ActiveBarColor : COLOR_FOREGROUND);
-		if (Power < BarScale) {
-			DISPLAY_Fill(X0, X1, BarY + Power + 1, BarY + BarScale, COLOR_BACKGROUND);
-		}
-	}
-	if (CurrentStepCount * BarWidth < 160) {
-		DISPLAY_Fill(CurrentStepCount * BarWidth, 159, BarY, BarY + BarScale, COLOR_BACKGROUND);
-	}
-	DISPLAY_Fill(0, 159, BarY + Squelch, BarY + Squelch, COLOR_RED);
-}
-
-
-void DrawWaterfall()
-{
-	static uint8_t scroll;
-	uint16_t High;
-
-	if ((RssiHigh - RssiLow) < 60) {
-		High = RssiLow + 60;
-	} else {
-		High = RssiHigh;
-	}
-
-	scroll++;
-	scroll %= (SCROLL_RIGHT_MARGIN - SCROLL_LEFT_MARGIN);
-
-	ST7735S_scroll(scroll);
-
-	ST7735S_SetAddrWindow((SCROLL_RIGHT_MARGIN)-scroll, 0, (SCROLL_RIGHT_MARGIN)-scroll, 127);
-
-	for (uint8_t i = 0; i < 127; i++)
-	{		
-		uint16_t wf = GetAdjustedLevel(RssiValue[(i * CurrentStepCount) / 128], RssiLow, High, 100);
-		wf = THEME_Heat(wf, 101);
-
-		ST7735S_SendU16(wf); // write to screen using waterfall color from palette
-	}
-
-	DISPLAY_DrawRectangle1(52, 0, 128, 3, COLOR_BACKGROUND);
-	DISPLAY_DrawRectangle1(52, (CurrentFreqIndex * 128) / CurrentStepCount, 1, 3, COLOR_FOREGROUND);
-}
-
-void StopSpectrum(void) {
-
-	SCREEN_TurnOn();
-	ST7735S_Init();
-
-	// Restore each VFO in its own mode.
-	if (WORKMODE(!gSettings.CurrentVfo)) {
-		CHANNELS_LoadChannel(gSettings.VfoChNo[!gSettings.CurrentVfo], !gSettings.CurrentVfo);
-	} else {
-		CHANNELS_LoadChannel((!gSettings.CurrentVfo) ? 1000 : 999, !gSettings.CurrentVfo);
-	}
-	if (WORKMODE(gSettings.CurrentVfo)) {
-		CHANNELS_LoadChannel(gSettings.VfoChNo[gSettings.CurrentVfo], gSettings.CurrentVfo);
-	} else {
-		CHANNELS_LoadChannel(gSettings.CurrentVfo ? 1000 : 999, gSettings.CurrentVfo);
-	}
-
-	RADIO_Tune(gSettings.CurrentVfo);
-	UI_DrawMain(false);
-}
-
-void CheckKeys(void) {
-	static uint8_t KeyHoldTimer;
-	static KEY_t Key;
-	static KEY_t LastKey;
-
-	Key = KEY_GetButton();
-	if (Key == LastKey && Key != KEY_NONE) {
-		if (bRXMode) {
-			KeyHoldTimer += 10;
-		} else {
-			KeyHoldTimer++;
-		}
-	}
-	if (Key != LastKey || (KeyHoldTimer >= 50 && !(bLocked && (Key == KEY_UP || Key == KEY_DOWN)))) {
-		KeyHoldTimer = 0;
-		switch (Key) {
-			case KEY_NONE:
-				break;
-			case KEY_EXIT:
-				bExit = TRUE;
-				return;
-			case KEY_MENU:
-				JumpToVFO();
-				return;
-			case KEY_UP:
-			case KEY_DOWN:
-				if (bLocked) {
-					NextSignal(Key == KEY_UP ? 1 : -1);
-				} else if (bHold) {
-					ChangeHoldFreq(Key == KEY_UP);
-				} else {
-					ChangeCenterFreq(Key == KEY_UP);
-				}
-				break;
-			case KEY_1:
-				IncrementStepIndex();
-				break;
-			case KEY_2:
-				ChangeBandPreset(TRUE);
-				break;
-			case KEY_3:
-				IncrementModulation();
-				break;
-			case KEY_4:
-				IncrementFreqStepIndex();
-				break;
-			case KEY_5:
-				ChangeBandPreset(FALSE);
-				break;
-			case KEY_6:
-				ChangeSquelchLevel(TRUE);
-				break;
-			case KEY_7:
-				bHold ^= 1;
-				DrawLabels();
-				break;
-			case KEY_8:
-				ChangeDisplayMode();
-				break;
-			case KEY_9:
-				ChangeSquelchLevel(FALSE);
-				break;
-			case KEY_0:
-				ToggleFilter();
-				break;
-			case KEY_HASH:
-				ToggleNarrowWide();
-				break;
-			case KEY_STAR:
-				IncrementScanDelay();
-				break;
-			default:
-				break;
-		}
-		LastKey = Key;
-	}
-}
-
-void Spectrum_StartAudio(void) {
-	gReceivingAudio = true;
-
-	gpio_bits_set(GPIOA, BOARD_GPIOA_LED_GREEN);
-	gRadioMode = RADIO_MODE_RX;
-	OpenAudio(bNarrow, CurrentModulation);
-	if (CurrentModulation == 0) {
-		BK4819_WriteRegister(0x4D, 0xA080);
-		BK4819_WriteRegister(0x4E, 0x6F7C);
-	}
-
-	if (CurrentModulation > 0) {
-		// AM, SSB
-		BK4819_EnableScramble(false);
-		BK4819_EnableCompander(false);
-		// Set bit 4 of register 73 (Auto Frequency Control Disable)
-		uint16_t reg_73 = BK4819_ReadRegister(0x73);
-		BK4819_WriteRegister(0x73, reg_73 | 0x10U);
-		if (CurrentModulation > 1) { // if SSB
-			BK4819_WriteRegister(0x43, 0b0010000001011000); // Filter 6.25KHz
-			BK4819_WriteRegister(0x37, 0b0001011000001111);
-			BK4819_WriteRegister(0x3D, 0b0010101101000101);
-			BK4819_WriteRegister(0x48, 0b0000001110101000);
-		}
-	} else {
-		// FM
-		BK4819_EnableScramble(false);
-		BK4819_EnableCompander(true);
-		uint16_t reg_73 = BK4819_ReadRegister(0x73);
-		BK4819_WriteRegister(0x73, reg_73 & ~0x10U);
-		BK4819_SetAFResponseCoefficients(false, true, gCalibration.RX_3000Hz_Coefficient);
-	}
-	SPEAKER_TurnOn(SPEAKER_OWNER_RX);
-}
-
-// Tunes to the signal. The points of the view are 25 kHz apart, so it can be up to 12 kHz beside one: find its middle
+// The steps can lie beside a signal: find its middle
 static void Center(void)
 {
+	const int32_t Raster = pBand->Raster * 250;
 	int32_t Sum = 0;
 	int32_t Weight = 1;
 	int32_t i;
 
-	if (CurrentFreqStep == 2500) {
+	if (Raster) {
 		for (i = -4; i <= 4; i++) {
-			int32_t Rssi;
+			const int32_t Offset = i * (pBand->Step / 5);
+			const int32_t Value = Measure(Freq + Offset, 5) - CloseLevel;
 
-			BK4819_set_rf_frequency(CurrentFreq + (i * 500), TRUE);
-			DELAY_WaitMS(6);
-			Rssi = BK4819_GetRSSI() - SquelchLevel;
-			if (Rssi > 0) {
-				Weight += Rssi;
-				Sum += i * Rssi;
+			if (Value > 0) {
+				Weight += Value;
+				Sum += Offset * Value;
 			}
 		}
-		CurrentFreq = ((CurrentFreq + ((Sum * 500) / Weight) + 250) / 500) * 500;
+		Freq = ((Freq + (Sum / Weight) + (Raster / 2)) / Raster) * Raster;
 	}
-	BK4819_set_rf_frequency(CurrentFreq, TRUE);
-	DELAY_WaitMS(6);
 }
 
-void RunRX(void) {
-	bRXMode = TRUE;
-	Spectrum_StartAudio();
+static void StartAudio(void)
+{
+	uint16_t Afc;
 
-	while(RssiValue[CurrentFreqIndex] > SquelchLevel) {
-		RssiValue[CurrentFreqIndex] = BK4819_GetRSSI();
-		CheckKeys();
-		if (bExit){
-			break;
+	gReceivingAudio = true;
+	gRadioMode = RADIO_MODE_RX;
+	gpio_bits_set(GPIOA, BOARD_GPIOA_LED_GREEN);
+	OpenAudio(bNarrow, Modulation);
+	BK4819_EnableScramble(false);
+	BK4819_EnableCompander(Modulation == 0);
+	Afc = BK4819_ReadRegister(0x73);
+	if (Modulation == 0) {
+		BK4819_WriteRegister(0x4D, 0xA080);
+		BK4819_WriteRegister(0x4E, 0x6F7C);
+		BK4819_WriteRegister(0x73, Afc & ~0x10U);
+		BK4819_SetAFResponseCoefficients(false, true, gCalibration.RX_3000Hz_Coefficient);
+	} else {
+		BK4819_WriteRegister(0x73, Afc | 0x10U);	// no automatic frequency control
+		if (Modulation == 2) {
+			BK4819_WriteRegister(0x43, 0b0010000001011000);
+			BK4819_WriteRegister(0x37, 0b0001011000001111);
+			BK4819_WriteRegister(0x3D, 0b0010101101000101);
+			BK4819_WriteRegister(0x48, 0b0000001110101000);
 		}
-		if (bRestartScan) {
-			break;
-		}
-		if (bJump) {
-			bJump = false;
-			Center();
-			RssiValue[CurrentFreqIndex] = BK4819_GetRSSI();
-		}
-		DrawCurrentFreq(COLOR_GREEN);
-		if (!DisplayMode){
-			DrawSpectrum(COLOR_GREEN);
-		}
-		DELAY_WaitMS(5);
 	}
-
-	RADIO_EndAudio();
-	bRXMode = FALSE;
+	SPEAKER_TurnOn(SPEAKER_OWNER_RX);
 }
 
-void Spectrum_Loop(void) {
-	uint32_t FreqToCheck;
-	CurrentFreqIndex = 0;
-	CurrentFreq = FreqMin;
-	bResetSquelch = TRUE;
-	bRestartScan = FALSE;
+static void ToVfo(void)
+{
+	if (WORKMODE(gSettings.CurrentVfo)) {
+		WORKMODE_SET(gSettings.CurrentVfo, FALSE);
+		CHANNELS_LoadVfoModeVfo(gSettings.CurrentVfo);
+	}
+	SETTINGS_SaveGlobals();
+	gVfoState[gSettings.CurrentVfo].bIsNarrow = bNarrow;
+	gVfoState[gSettings.CurrentVfo].gModulationType = Modulation;
+	CHANNELS_UpdateVFOFreq(Freq);
+}
 
-	//UI_DrawStatusIcon(139, ICON_BATTERY, true, COLOR_FOREGROUND);
-	//UI_DrawBattery(false);
+static void CheckKeys(void)
+{
+	static KEY_t LastKey;
+	const KEY_t Key = KEY_GetButton();
 
-	DrawLabels();
-
-	while (1) {
-		FreqToCheck = FreqMin;
-		bRestartScan = TRUE;
-
-		for (uint8_t i = 0; i < CurrentStepCount; i++) {
-
-			if (bRestartScan) {
-				bRestartScan = FALSE;
-				RssiLow = 330;
-				RssiHigh = 72;
-				i = 0;
-				FreqToCheck = FreqMin;
-			}
-
-			BK4819_set_rf_frequency(FreqToCheck, TRUE);
-
-			DELAY_WaitMS(CurrentScanDelay);
-
-			RssiValue[i] = BK4819_GetRSSI();
-
-			if (RssiValue[i] < RssiLow) {
-				RssiLow = RssiValue[i];
-			} else if (RssiValue[i] > RssiHigh) {
-				RssiHigh = RssiValue[i];
-			}
-
-			if (RssiValue[i] > RssiValue[CurrentFreqIndex] && !bHold) {
-				CurrentFreqIndex = i;
-				CurrentFreq = FreqToCheck;
-			}
-
-			FreqToCheck += CurrentFreqStep;
-
-			CheckKeys();
-			if (bExit){
-				return;
-			}
-			if (bJump) {
-				break;
-			}
+	if (Key == LastKey) {
+		return;
+	}
+	LastKey = Key;
+	switch (Key) {
+	case KEY_MENU:		// take it along
+		if (!pBand->bBroadcast) {
+			ToVfo();
+		} else if (bHeld) {
+			gFM_Mode = FM_MODE_STANDBY;	// goes on as the FM radio
 		}
-		if (bRestartScan) {
-			continue;
+		bExit = true;
+		break;
+
+	case KEY_EXIT:
+		bExit = true;
+		break;
+
+	case KEY_UP:
+		NextSignal(1);
+		break;
+
+	case KEY_DOWN:
+		NextSignal(-1);
+		break;
+
+	case KEY_2:
+		BandIndex = (BandIndex + 1) % BANDS;
+		bRestart = true;
+		break;
+
+	case KEY_5:
+		BandIndex = (BandIndex + BANDS - 1) % BANDS;
+		bRestart = true;
+		break;
+
+	case KEY_3:
+		Modulation = (Modulation + 1) % 3;
+		bListen = bHeld;
+		DrawReadout();
+		break;
+
+	case KEY_HASH:
+		bNarrow = !bNarrow;
+		PrepareReceiver();
+		bListen = bHeld;
+		DrawReadout();
+		break;
+
+	case KEY_6:
+	case KEY_9:
+		if (Key == KEY_6 && Margin < 80) {
+			Margin += 4;
+		} else if (Key == KEY_9 && Margin > 12) {
+			Margin -= 4;
 		}
+		DrawBars();
+		break;
 
-		if (bResetSquelch) {
-			bResetSquelch = FALSE;
-			SquelchLevel = RssiHigh + 5;
+	case KEY_7:		// lets go of the signal
+		bHeld = false;
+		StopBroadcast();
+		DrawStatus("      ");
+		DrawReadout();
+		break;
+
+	default:
+		break;
+	}
+}
+
+static bool IsInterrupted(void)
+{
+	CheckKeys();
+
+	return bExit || bRestart || bListen || !bHeld;
+}
+
+static void Listen(void)
+{
+	uint8_t Quiet = 0;
+	uint8_t n = 0;
+
+	bListen = false;
+	DrawStatus("LISTEN");
+	if (pBand->bBroadcast) {
+		DrawReadout();
+		gSettings.FmFrequency = Freq / 10000;
+		if (!bBroadcastOn) {
+			bBroadcastOn = true;
+			BK1080_Init();
 		}
-
-		if (Seek) {
-			CurrentFreqIndex = Seek > 0 ? 255 : CurrentStepCount;	// just outside: from the page's first or last point
-			NextSignal(Seek);
-			continue;
+		FM_Tune(gSettings.FmFrequency);
+		FM_SetVolume(15);
+		SPEAKER_TurnOn(SPEAKER_OWNER_FM);
+		BK4819_set_rf_frequency(14400000, true);	// its oscillator would be heard
+		while (!IsInterrupted()) {
+			DELAY_WaitMS(10);
 		}
+		return;
+	}
 
-		bJump = false;
-		if (RssiValue[CurrentFreqIndex] > SquelchLevel) {
-			Center();
-			RunRX();
-		}
+	DrawReadout();
+	BK4819_set_rf_frequency(Freq, true);
+	StartAudio();
+	while (!IsInterrupted() && Quiet < 50) {	// half a second of nothing ends it
+		uint16_t Rssi;
 
-		DrawCurrentFreq(COLOR_BLUE);
-
-		if (!DisplayMode) {
-			DrawSpectrum(COLOR_BLUE);
+		DELAY_WaitMS(10);
+		Rssi = BK4819_GetRSSI();
+		Rssi = Rssi < 72 ? 0 : Rssi > 327 ? 255 : Rssi - 72;
+		if (Rssi < CloseLevel) {
+			Quiet++;
 		} else {
-			DrawWaterfall();
+			Quiet = 0;
+		}
+		if (++n == 16) {
+			n = 0;
+			Level[Selected] = Rssi;
+			DrawBar(Selected);
+			DrawReadout();
 		}
 	}
+	RADIO_EndAudio();
+	PrepareReceiver();
+	DrawStatus(bHeld ? "HOLD  " : "      ");
 }
 
-void APP_Spectrum(void) {
+static void Finish(uint8_t Bar, uint8_t Value, uint16_t Index)
+{
+	Level[Bar] = Value;
+	if (!bHeld || Bar != Selected) {
+		Point[Bar] = Index;
+	}
+	DrawBar(Bar);
+}
+
+static void Sweep(void)
+{
+	uint16_t i;
+	uint16_t Best = 0;
+	uint8_t Bar = 0;
+	uint8_t Peak = 0;
+	uint8_t Strongest = 0;
+
+	for (i = 0; i < Points; i++) {
+		const uint8_t Now = ((uint32_t)i * Bars) / Points;
+		uint8_t Value;
+
+		if (Now != Bar) {
+			Finish(Bar, Peak, Best);
+			Bar = Now;
+			Peak = 0;
+			Best = i;
+		}
+		Value = Measure(StepFrequency(i), 3);
+		if (Value > Peak) {
+			Peak = Value;
+			Best = i;
+		}
+
+		CheckKeys();
+		if (bListen) {
+			Center();
+		} else if (bHeld && (i % 64) == 63 && Measure(Freq, 5) >= CloseLevel + 6 && Measure(Freq, 5) >= CloseLevel + 6) {
+			bListen = true;	// there it is again
+		}
+		while (bListen && !bExit && !bRestart) {
+			Listen();
+			if (bListen && !bRestart && !bExit) {
+				Center();
+			}
+		}
+		if (bExit || bRestart) {
+			return;
+		}
+	}
+	Finish(Bar, Peak, Best);
+
+	Peak = 0;
+	for (i = 0; i < Bars; i++) {
+		if (Level[i] > Peak) {
+			Peak = Level[i];
+			Strongest = i;
+		}
+	}
+	Bar = Noise(Bars / 2);
+	Low = Bar > 8 ? Bar - 8 : 0;
+	High = Peak > 247 ? 255 : Peak + 8;
+	if (High < Low + 80) {
+		High = Low + 80;
+	}
+	if (!bHeld) {
+		Selected = Strongest;
+		Freq = StepFrequency(Point[Strongest]);
+		DrawReadout();
+	}
+	DrawBars();
+}
+
+void APP_Spectrum(void)
+{
+	const uint32_t Now = gVfoState[gSettings.CurrentVfo].RX.Frequency;
+	uint8_t i;
+
 	BEEP_Cancel();
-	RADIO_EndAudio();  // Just in case audio is open when spectrum starts
+	FM_Disable(false);
+	RADIO_EndAudio();
 
-	bExit = FALSE;
-	bRXMode = FALSE;
-
-	FreqCenter = gVfoState[gSettings.CurrentVfo].RX.Frequency;
-	bNarrow = gVfoState[gSettings.CurrentVfo].bIsNarrow;
-	CurrentModulation = gVfoState[gSettings.CurrentVfo].gModulationType;
-	CurrentFreqStepIndex = gSettings.FrequencyStep;
-	CurrentFreqStep = FREQUENCY_GetStep(CurrentFreqStepIndex);
-	//Defaults
-	CurrentStepCountIndex = STEPS_64;
-	CurrentScanDelay = 4;
-	bFilterEnabled = TRUE;
-	SquelchLevel = 0;
-	bHold = 0;
-	DisplayMode = 0;
-	bLocked = false;
-	bJump = false;
-	Seek = 0;
-
-	SetFreqMinMax(true);
-
-	for (int i = 0; i < 8; i++) {
-		gShortString[i] = ' ';
+	// The band of the VFO. Outside of all of them the one that was seen last
+	for (i = 0; i < BANDS; i++) {
+		if (Now >= Bands[i].Start && Now <= Bands[i].End) {
+			BandIndex = i;
+		}
 	}
-	
 	THEME_Layout(LAYOUT_FULL);
-	for (uint8_t i = 0; i <= BarScale; i++) {
-		gRowFore[BarY + i] = THEME_Heat(8 + i, BarScale + 9);
+	for (i = 0; i <= BAR_H; i++) {
+		gRowFore[BAR_Y + i] = THEME_Heat(8 + i, BAR_H + 9);
 	}
-	DISPLAY_FillColor(COLOR_BACKGROUND);
-	Spectrum_Loop();
+	bExit = false;
+	do {
+		StartBand();
+		while (!bExit && !bRestart) {
+			Sweep();
+		}
+	} while (!bExit);
+	StopBroadcast();
 
-	StopSpectrum();
+	SCREEN_TurnOn();
+	for (i = 0; i < 2; i++) {	// each VFO in its own mode
+		CHANNELS_LoadChannel(WORKMODE(i) ? gSettings.VfoChNo[i] : 999 + i, i);
+	}
+	RADIO_Tune(gSettings.CurrentVfo);
+	UI_DrawMain(false);
+	if (gFM_Mode == FM_MODE_STANDBY) {
+		FM_Play();
+	}
 }

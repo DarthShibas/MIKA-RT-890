@@ -105,12 +105,42 @@ static void MAIN_KeyHandler(KEY_t Key)
 		return;
 	}
 
+	if (gFM_Mode == FM_MODE_STANDBY) {
+		// A channel interrupts the FM radio: EXIT goes back to that, the other keys have nothing to do
+		if (Key == KEY_EXIT) {
+			RADIO_CancelMode();
+			if (gFM_Mode == FM_MODE_STANDBY) {
+				FM_Resume();
+			}
+			BEEP_Play(440, 4, 80);
+		}
+		return;
+	}
+
+	if (gScannerMode && (Key == KEY_MENU || Key == KEY_EXIT)) {
+		// Stop on the last channel that was heard, also after its signal has ended. With none, where the scan began
+		if (WORKMODE(gSettings.CurrentVfo)) {
+			CHANNELS_LoadChannel(gScanLastRxFreqOrChannel, gSettings.CurrentVfo);
+			gSettings.VfoChNo[gSettings.CurrentVfo] = gScanLastRxFreqOrChannel;
+		} else {
+			gVfoInfo[gSettings.CurrentVfo].Frequency = gScanLastRxFreqOrChannel;
+			gVfoState[gSettings.CurrentVfo].RX.Frequency = gScanLastRxFreqOrChannel;
+		}
+		RADIO_Tune(gSettings.CurrentVfo);
+		SETTINGS_SaveState();
+		BEEP_Play(740, 3, 80);
+		return;
+	}
+
 	switch (Key) {
 	case KEY_0: case KEY_1: case KEY_2: case KEY_3:
 	case KEY_4: case KEY_5: case KEY_6: case KEY_7:
 	case KEY_8: case KEY_9:
 		if (gFM_Mode < FM_MODE_SCROLL_UP) {
 			if (gFM_Mode == FM_MODE_PLAY) {
+				if (gFmList) {
+					FM_ToggleList();
+				}
 				FM_AppendDigit(Key);
 			} else
 			if (WORKMODE(gSettings.CurrentVfo) && !gFrequencyReverse) {
@@ -124,19 +154,6 @@ static void MAIN_KeyHandler(KEY_t Key)
 		break;
 
 	case KEY_MENU:
-		if (gScannerMode) {
-			// stop scanner and restore last RX channel or frequency
-			if (WORKMODE(gSettings.CurrentVfo)) {
-				CHANNELS_LoadChannel(gScanLastRxFreqOrChannel, gSettings.CurrentVfo);
-				gSettings.VfoChNo[gSettings.CurrentVfo] = gScanLastRxFreqOrChannel;
-			} else {
-				gVfoInfo[gSettings.CurrentVfo].Frequency = gScanLastRxFreqOrChannel;
-				gVfoState[gSettings.CurrentVfo].RX.Frequency = gScanLastRxFreqOrChannel;
-			}
-			RADIO_Tune(gSettings.CurrentVfo);
-			SETTINGS_SaveState();
-			return;
-		}
 		if (gInputBoxWriteIndex == 0) {
 			if (gFM_Mode > FM_MODE_STANDBY) {
 				break;
@@ -189,7 +206,11 @@ static void MAIN_KeyHandler(KEY_t Key)
 					NOAA_NextChannelCountdown = 3000;
 				}
 			} else if (gFM_Mode == FM_MODE_PLAY) {
-				CHANNELS_NextFM(Key);
+				if (gFmList) {
+					FM_NextPreset(Key == KEY_UP ? FM_BACK : FM_FORWARD);
+				} else {
+					CHANNELS_NextFM(Key);
+				}
 			} else {
 				FM_Play();
 			}
@@ -198,19 +219,6 @@ static void MAIN_KeyHandler(KEY_t Key)
 		break;
 
 	case KEY_EXIT:
-		if (gScannerMode) {
-			// stop scanner and restore initial channel or frequency
-			if (WORKMODE(gSettings.CurrentVfo)) {
-				CHANNELS_LoadChannel(gScanStartFreqOrChannel, gSettings.CurrentVfo);
-				gSettings.VfoChNo[gSettings.CurrentVfo] = gScanStartFreqOrChannel;
-			} else {
-				gVfoInfo[gSettings.CurrentVfo].Frequency = gScanStartFreqOrChannel;
-				gVfoState[gSettings.CurrentVfo].RX.Frequency = gScanStartFreqOrChannel;
-			}
-			RADIO_Tune(gSettings.CurrentVfo);
-			SETTINGS_SaveState();
-			return;
-		}
 		if (gInputBoxWriteIndex) {
 			if (gFM_Mode == FM_MODE_PLAY) {
 				RADIO_DrawFmMode();
@@ -251,17 +259,10 @@ static void MAIN_KeyHandler(KEY_t Key)
 		}
 		break;
 
-	case KEY_STAR:
-		if (gFM_Mode == FM_MODE_PLAY) {
-			BEEP_Play(740, 2, 100);
-			FM_NextPreset(false);
-		}
-		break;
-
 	case KEY_HASH:
 		if (gFM_Mode == FM_MODE_PLAY) {
 			BEEP_Play(740, 2, 100);
-			FM_NextPreset(true);
+			FM_ToggleList();
 		}
 		if (gFM_Mode < FM_MODE_PLAY) {
 			gFrequencyReverse = false;
@@ -357,7 +358,7 @@ static void HandlerLong(KEY_t Key)
 	}
 
 	bBeep740 = true;
-	if (!gReceptionMode
+	if (!gReceptionMode && (gFM_Mode != FM_MODE_STANDBY || Key == KEY_0)
 			&& ( gFM_Mode == FM_MODE_OFF || Key == KEY_0 || Key == KEY_STAR || Key == KEY_HASH || Key == KEY_UP || Key == KEY_DOWN)
 	) {
 		SCREEN_TurnOn();
@@ -383,6 +384,9 @@ static void HandlerLong(KEY_t Key)
 						}
 						RADIO_Tune(gSettings.CurrentVfo);
 					} else {
+						if (gFmList) {
+							FM_ToggleList();
+						}
 						if (Key == KEY_UP) {
 							gFM_Mode = FM_MODE_SCROLL_UP;
 							gSettings.FmFrequency += 2;

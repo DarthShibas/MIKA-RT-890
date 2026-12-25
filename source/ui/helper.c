@@ -31,6 +31,7 @@
 #include "ui/gfx.h"
 #include "ui/helper.h"
 #include "ui/main.h"
+#include "ui/menu.h"
 #include "ui/theme.h"
 #include "ui/vfo.h"
 
@@ -524,16 +525,25 @@ static void UI_DrawFMName(void)
 	}
 }
 
-void UI_DrawFMFrequency(uint16_t Frequency)
+void UI_FormatFM(uint16_t Frequency)
 {
-	uint8_t i;
-
 	Int2Ascii(Frequency, 4);
 	gShortString[4] = gShortString[3];
 	gShortString[3] = '.';
 	if (gShortString[0] == '0') {
 		gShortString[0] = ' ';
 	}
+}
+
+void UI_DrawFMFrequency(uint16_t Frequency)
+{
+	uint8_t i;
+
+	if (gFmList) {
+		FM_DrawList();
+		return;
+	}
+	UI_FormatFM(Frequency);
 	gColorForeground = COLOR_INK;
 	FONT_DrawBig(20, 26, gShortString, 5);
 	UI_DrawFMName();
@@ -558,8 +568,12 @@ void UI_DrawFMFrequency(uint16_t Frequency)
 
 void UI_DrawFM(void)
 {
-	THEME_Layout(LAYOUT_PLAIN);
+	THEME_Layout(gFmList ? LAYOUT_MENU : LAYOUT_PLAIN);
 	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
+	if (gFmList) {
+		UI_DrawSettingArrow(0);
+		return;
+	}
 	gColorForeground = gTitle;
 	UI_DrawString(8, 80, "FM Radio", 8);
 	gColorForeground = gAccent;

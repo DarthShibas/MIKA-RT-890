@@ -147,9 +147,6 @@ static void Tidy(void)
 		}
 	}
 	for (i = 0; i < 4; i++) {
-		if (gSettings.PresetChannels[i] > 998) {
-			gSettings.PresetChannels[i] = 0;
-		}
 		gSettings.Actions[i] = Within(gSettings.Actions[i], ACTIONS_COUNT - 1, ACTION_NONE);
 	}
 	for (i = 0; i < sizeof(gExtendedSettings.KeyShortcut); i++) {
@@ -270,7 +267,6 @@ void SETTINGS_FactoryReset(bool bAll)
 		memset(gSettings.BandInfo + 2, 0xFF, sizeof(gSettings.BandInfo) - 2);
 	} else {
 		memcpy(gSettings.BandInfo, Old.BandInfo, sizeof(Old.BandInfo));
-		memcpy(gSettings.PresetChannels, Old.PresetChannels, sizeof(Old.PresetChannels));
 		memcpy(gSettings.VfoChNo, Old.VfoChNo, sizeof(Old.VfoChNo));
 		gSettings.WorkMode = Old.WorkMode;
 		gSettings.WorkModeB = Old.WorkModeB;

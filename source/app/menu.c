@@ -1491,51 +1491,50 @@ void MENU_ScrollSetting(uint8_t Key)
 
 void MENU_PlayAudio(uint8_t MenuID)
 {
-	uint8_t ID = 0;
-
-	switch (MenuID) {
-	case MENU_STARTUP_LOGO:  ID = 0x09; break;
-	case MENU_VOLTAGE:       ID = 0x0A; break;
-	case MENU_RINGTONE:      ID = 0x0B; break;
-	case MENU_PROMPT_TEXT:   ID = 0x0C; break;
-	case MENU_VOICE_PROMPT:  ID = 0x0E; break;
-	case MENU_KEY_BEEP:      ID = 0x0F; break;
-	case MENU_ROGER_BEEP:    ID = 0x10; break;
-	case MENU_DUAL_DISPLAY:  ID = 0x1E; break;
-	case MENU_TX_PRIORITY:   ID = 0x13; break;
-	case MENU_SAVE_MODE:     ID = 0x14; break;
-	case MENU_FREQ_STEP:     ID = 0x15; break;
-	case MENU_SQ_LEVEL:      ID = 0x16; break;
-	case MENU_LED_TIMER:     ID = 0x17; break;
-	case MENU_LOCK_TIMER:    ID = 0x18; break;
-	case MENU_TOT:           ID = 0x19; break;
-	case MENU_VOX_LEVEL:     ID = 0x1A; break;
-	case MENU_VOX_DELAY:     ID = 0x1B; break;
-	case MENU_NOAA_MONITOR:  ID = 0x1C; break;
-	case MENU_FM_STANDBY:    ID = 0x1D; break;
-	case MENU_TAIL_TONE:     ID = 0x1F; break;
-	case MENU_SCAN_DIR:      ID = 0x20; break;
-	case MENU_PERSONAL_ID:   ID = 0x21; break;
-	case MENU_REPEATER_MODE: ID = 0x40; break;
-	case MENU_CTCSS_DCS:     ID = 0x25; break;
-	case MENU_RX_CTCSS_DCS:  ID = 0x26; break;
-	case MENU_TX_CTCSS_DCS:  ID = 0x27; break;
-	case MENU_TX_POWER:      ID = 0x28; break;
-	case MENU_BAND_WIDTH:    ID = 0x29; break;
-	case MENU_BUSY_LOCK:     ID = 0x2A; break;
-	case MENU_SCRAMBLER:     ID = 0x2B; break;
-	case MENU_DCS_ENCRYPT:   ID = 0x2C; break;
-	case MENU_MUTE_CODE:     ID = 0x2D; break;
-	case MENU_CH_NAME:       ID = 0x2F; break;
-	case MENU_SAVE_CH:       ID = 0x30; break;
-	case MENU_DELETE_CH:     ID = 0x31; break;
-	case MENU_K1_LONG:       ID = 0x33; break;
-	case MENU_K1_SHORT:      ID = 0x34; break;
-	case MENU_K2_LONG:       ID = 0x35; break;
-	case MENU_K2_SHORT:      ID = 0x36; break;
-	case MENU_INITIALIZE:    ID = 0x23; break;
-	case MENU_VERSION:       ID = 0x3B; break;
-	}
+	static const uint8_t IDs[] = {
+		[MENU_STARTUP_LOGO] = 0x09,
+		[MENU_VOLTAGE] = 0x0A,
+		[MENU_RINGTONE] = 0x0B,
+		[MENU_PROMPT_TEXT] = 0x0C,
+		[MENU_VOICE_PROMPT] = 0x0E,
+		[MENU_KEY_BEEP] = 0x0F,
+		[MENU_ROGER_BEEP] = 0x10,
+		[MENU_DUAL_DISPLAY] = 0x1E,
+		[MENU_TX_PRIORITY] = 0x13,
+		[MENU_SAVE_MODE] = 0x14,
+		[MENU_FREQ_STEP] = 0x15,
+		[MENU_SQ_LEVEL] = 0x16,
+		[MENU_LED_TIMER] = 0x17,
+		[MENU_LOCK_TIMER] = 0x18,
+		[MENU_TOT] = 0x19,
+		[MENU_VOX_LEVEL] = 0x1A,
+		[MENU_VOX_DELAY] = 0x1B,
+		[MENU_NOAA_MONITOR] = 0x1C,
+		[MENU_FM_STANDBY] = 0x1D,
+		[MENU_TAIL_TONE] = 0x1F,
+		[MENU_SCAN_DIR] = 0x20,
+		[MENU_PERSONAL_ID] = 0x21,
+		[MENU_REPEATER_MODE] = 0x40,
+		[MENU_CTCSS_DCS] = 0x25,
+		[MENU_RX_CTCSS_DCS] = 0x26,
+		[MENU_TX_CTCSS_DCS] = 0x27,
+		[MENU_TX_POWER] = 0x28,
+		[MENU_BAND_WIDTH] = 0x29,
+		[MENU_BUSY_LOCK] = 0x2A,
+		[MENU_SCRAMBLER] = 0x2B,
+		[MENU_DCS_ENCRYPT] = 0x2C,
+		[MENU_MUTE_CODE] = 0x2D,
+		[MENU_CH_NAME] = 0x2F,
+		[MENU_SAVE_CH] = 0x30,
+		[MENU_DELETE_CH] = 0x31,
+		[MENU_K1_LONG] = 0x33,
+		[MENU_K1_SHORT] = 0x34,
+		[MENU_K2_LONG] = 0x35,
+		[MENU_K2_SHORT] = 0x36,
+		[MENU_INITIALIZE] = 0x23,
+		[MENU_VERSION] = 0x3B,
+	};
+	const uint8_t ID = MenuID < sizeof(IDs) ? IDs[MenuID] : 0;
 
 	if (ID) {
 		AUDIO_PlaySampleOptional(ID);

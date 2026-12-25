@@ -34,14 +34,23 @@ extern FM_Mode_t gFM_Mode;
 
 void FM_Play(void);
 void FM_Resume(void);
+void FM_PowerOff(void);
 void FM_UpdateFrequency(void);
 void FM_Disable(bool bStandby);
 void FM_Tune(uint16_t Frequency);
 void FM_SetVolume(uint8_t Volume);
 bool FM_CheckSignal(void);
 bool FM_GetPresetName(char *pName);
-void FM_NextPreset(bool bForward);
+enum {
+	FM_FORWARD = 1,
+	FM_BACK = 29,	// of 30
+};
+void FM_NextPreset(uint8_t Way);
 bool FM_TogglePreset(void);
+
+extern bool gFmList;	// memory mode
+void FM_ToggleList(void);
+void FM_DrawList(void);
 
 #endif
 

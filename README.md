@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v2.2 for the Radtel RT-890
+# MIKA v2.3 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -8,7 +8,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 **New versions are tested in an emulator before they are published. Use at your own risk and make the full backup first.**
 For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen and need different firmware.
 
-![Every theme: start picture, receiving; the standby screen; the spectrum](images/screens.png)
+![Every theme: start picture, receiving; the standby screen; the spectrum; FM memory](images/screens.png)
 
 ## What's in it
 - Twelve themes in menu 42: Default, Spring, Summer, Autumn, Winter, Sunset, Neon, Halloween, Holidays, Shiba Inu, Night Red
@@ -17,9 +17,20 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 - Its own start picture for each theme, with your start-up text under it
 - The VFO that is receiving turns green, the one transmitting turns red, with a signal meter and a live microphone meter
 - Transmits right after installing. If it can't, the screen says why
-- The seven US weather channels, FM radio, spectrum and waterfall, scan lists, AM, LSB and USB receive
+- The seven US weather channels, FM radio, spectrum, scan lists, AM, LSB and USB receive
 - Receive only below 136 MHz, above 560 MHz and on the weather channels
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
+
+## Changes in 2.3
+- FM radio: `#` switches between tuning by frequency and a memory list with names, UP and DOWN change the station there. The CPS
+  fills the list, and holding `*` adds or removes the station you hear. It replaces "Preset CH"; holding 9 now starts FM with the list
+- EXIT or MENU during a scan always stays on the last channel that was heard, also right after its signal has ended
+- The spectrum is new: always one whole band on the screen, `2` and `5` change it. 10 m, 6 m, 2 m, 1.25 m, 70 cm, 33 cm and 23 cm
+  amateur bands at their full US limits, FM radio, aircraft, EMERGENCY1 (150.8 to 156 MHz), EMERGENCY2 (156 to 162 MHz), weather and
+  the GMRS channels. No waterfall
+- UP and DOWN only stop on real signals: well above the noise around them (`6` and `9` set how far), and still there when checked
+  again. In the FM band they play the station. `7` lets go, MENU takes the frequency along, `3` and `#` change mode and width
+- EXIT while a channel interrupts the FM radio goes back to the music
 
 ## Changes in 2.2
 - VOX can't lock you out any more: a key ends it, it isn't set off by the radio's own speaker, and it adapts to steady noise
@@ -48,20 +59,20 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 - Removed: remote disabling over DTMF, the factory's test modes at switch-on, and all code that wasn't used
 
 ## Install
-**On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 1.8 has MIKA built in. Choose **Radtel RT-890**, open
-its **Firmware** tab, make the full backup, then choose **Install MIKA v2.2**. The update mode is: hold both side keys while
+**On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 2.0 has MIKA built in. Choose **Radtel RT-890**, open
+its **Firmware** tab, make the full backup, then choose **Install MIKA v2.3**. The update mode is: hold both side keys while
 switching on.
 
 **In a browser:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.
 
-Menu 71 should then say **MIKA V2.2**. Transmit only where you are licensed to.
+Menu 71 should then say **MIKA V2.3**. Transmit only where you are licensed to.
 
 ## Keys, held down
 | Key | | Key | |
 |---|---|---|---|
 | 0 | FM radio | 7 | Screen on or off |
 | 1 | Scan | 8 | Frequency step |
-| 2 | AM fix | 9 | Preset channel |
+| 2 | AM fix | 9 | FM memory list |
 | 3 | VOX | * | Show transmit frequency |
 | 4 | Power | # | Lock |
 | 5 | Squelch | MENU | DTMF |

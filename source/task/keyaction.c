@@ -64,7 +64,7 @@ void SetDefaultKeyShortcuts(uint8_t IncludeSideKeys) {
 	gExtendedSettings.KeyShortcut[6] = ACTION_DUAL_STANDBY;		//6 key long
 	gExtendedSettings.KeyShortcut[7] = ACTION_BACKLIGHT;		//7 key long
 	gExtendedSettings.KeyShortcut[8] = ACTION_FREQ_STEP;		//8 key long
-	gExtendedSettings.KeyShortcut[9] = ACTION_PRESET_CHANNEL;	//9 key long
+	gExtendedSettings.KeyShortcut[9] = ACTION_FM_STATIONS;		//9 key long
 	gExtendedSettings.KeyShortcut[10] = ACTION_TX_FREQ;			//* key long
 	gExtendedSettings.KeyShortcut[11] = ACTION_LOCK;			//# key long
 	gExtendedSettings.KeyShortcut[12] = ACTION_DTMF_DECODE;		//Menu key long
@@ -148,22 +148,6 @@ void KeypressAction(uint8_t Action) {
 				BEEP_Play(740, 2, 100);
 				break;
 
-			// This action acts like previous for when used from sidekeys and like "1 call" when used from keyboard
-			case ACTION_PRESET_CHANNEL:
-				if (WORKMODE(gSettings.CurrentVfo)) {
-					gInputBoxWriteIndex = 0;
-					uint8_t Slot = (gSlot < 4 ? gSlot : 0);
-					if (CHANNELS_LoadChannel(gSettings.PresetChannels[Slot], gSettings.CurrentVfo)) {
-						CHANNELS_LoadChannel(gSettings.VfoChNo[gSettings.CurrentVfo], gSettings.CurrentVfo);
-					} else {
-						gSettings.VfoChNo[gSettings.CurrentVfo] = gSettings.PresetChannels[Slot];
-						RADIO_Tune(gSettings.CurrentVfo);
-						UI_DrawVfo(gSettings.CurrentVfo);
-					}
-					BEEP_Play(740, 2, 100);
-				}
-				break;
-
 			case ACTION_LOCAL_ALARM:
 				ALARM_Start();
 				BK4819_SetAF(BK4819_AF_ALAM);
@@ -208,8 +192,7 @@ void KeypressAction(uint8_t Action) {
 				break;
 
 			case ACTION_SCAN:
-				gScanStartFreqOrChannel = WORKMODE(gSettings.CurrentVfo) ? gSettings.VfoChNo[gSettings.CurrentVfo] : gVfoInfo[gSettings.CurrentVfo].Frequency;
-				gScanLastRxFreqOrChannel = gScanStartFreqOrChannel;
+				gScanLastRxFreqOrChannel = WORKMODE(gSettings.CurrentVfo) ? gSettings.VfoChNo[gSettings.CurrentVfo] : gVfoInfo[gSettings.CurrentVfo].Frequency;
 				RADIO_CancelMode();
 				gManualScanDirection = gSettings.ScanDirection;
 				gScannerMode ^= 1;
@@ -224,6 +207,7 @@ void KeypressAction(uint8_t Action) {
 				}
 				break;
 
+			case ACTION_FM_STATIONS:
 			case ACTION_FM_RADIO:
 				if (gFM_Mode == FM_MODE_OFF) {
 					RADIO_DisableSaveMode();
@@ -231,6 +215,7 @@ void KeypressAction(uint8_t Action) {
 						RADIO_Tune(gSettings.CurrentVfo);
 						gIdleMode = IDLE_MODE_DUAL_STANDBY;
 					}
+					gFmList |= Action == ACTION_FM_STATIONS;
 					FM_Play();
 				} else {
 					FM_Disable(FM_MODE_OFF);

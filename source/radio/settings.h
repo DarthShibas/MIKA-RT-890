@@ -125,7 +125,7 @@ typedef struct __attribute__((packed)) {
 	uint8_t _0x3D;
 	uint8_t _0x3E;
 	uint8_t _0x3F;
-	uint16_t PresetChannels[4];
+	uint16_t Unused40[4];
 	uint8_t _0x48;
 	uint8_t _0x49;
 	uint8_t _0x4A;

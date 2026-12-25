@@ -170,7 +170,7 @@ void UI_DrawActions(uint8_t Index)
 		"Monitor     ",
 		"Freq Detect ",
 		"Repeat Mode ",
-		"Preset CH   ",
+		"FM Stations ",
 		"Local Alarm ",
 		"Remote Alarm",
 		"NOAA        ",

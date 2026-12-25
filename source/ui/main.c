@@ -80,8 +80,8 @@ void UI_Repaint(void)
 {
 	if (gFM_Mode >= FM_MODE_PLAY && gRadioMode != RADIO_MODE_RX && gRadioMode != RADIO_MODE_TX) {
 		UI_DrawFM();
-		DrawStatusBar();
 		UI_DrawFMFrequency(gSettings.FmFrequency);
+		DrawStatusBar();
 	} else {
 		UI_DrawMain(false);
 	}

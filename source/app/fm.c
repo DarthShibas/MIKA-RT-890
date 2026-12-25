@@ -17,20 +17,26 @@
 #include <string.h>
 #include "app/fm.h"
 #include "app/radio.h"
+#include "driver/beep.h"
 #include "driver/bk1080.h"
 #include "driver/delay.h"
 #include "driver/pins.h"
 #include "driver/speaker.h"
+#include "driver/st7735s.h"
+#include "helper/helper.h"
 #include "helper/inputbox.h"
 #include "misc.h"
 #include "radio/settings.h"
+#include "ui/gfx.h"
 #include "ui/helper.h"
 #include "ui/main.h"
+#include "ui/theme.h"
 
 static bool bLowerBand;
 static uint8_t Volume;
 
 FM_Mode_t gFM_Mode;
+bool gFmList;
 
 // Private
 
@@ -48,7 +54,7 @@ static uint16_t AdjustFrequency(uint32_t Frequency)
 	return (uint16_t)(Frequency - Base);
 }
 
-static void DisableFM(void)
+void FM_PowerOff(void)
 {
 	FM_SetVolume(0);
 	gpio_bits_reset(GPIOB, BOARD_GPIOB_BK1080_SDA);
@@ -74,6 +80,7 @@ void FM_Play(void)
 		SETTINGS_SaveGlobals();
 	}
 
+	gInputBoxWriteIndex = 0;
 	FM_Tune(gSettings.FmFrequency);
 	FM_SetVolume(15);
 	gFM_Mode = FM_MODE_PLAY;
@@ -106,7 +113,7 @@ void FM_UpdateFrequency(void)
 void FM_Disable(bool bStandby)
 {
 	if (gFM_Mode != FM_MODE_OFF) {
-		DisableFM();
+		FM_PowerOff();
 		if (gFM_Mode > FM_MODE_PLAY) {
 			SETTINGS_SaveGlobals();
 		}
@@ -209,24 +216,74 @@ bool FM_GetPresetName(char *pName)
 	return true;
 }
 
-void FM_NextPreset(bool bForward)
+// The next or previous line of the list that isn't empty, PRESETS if there is none
+static uint8_t Step(uint8_t Index, uint8_t Way, Preset_t *pPreset)
+{
+	uint8_t i;
+
+	for (i = 0; i < PRESETS; i++) {
+		Index = (Index + Way) % PRESETS;
+		if (LoadPreset(Index, pPreset)) {
+			return Index;
+		}
+	}
+
+	return PRESETS;
+}
+
+void FM_NextPreset(uint8_t Way)
 {
 	Preset_t Preset;
 	uint8_t Index = FindPreset(&Preset);
+
+	if (Index == PRESETS && Way == FM_FORWARD) {
+		Index--;	// begins with the first
+	}
+	if (Step(Index, Way, &Preset) != PRESETS) {
+		gSettings.FmFrequency = Preset.Frequency;
+		SETTINGS_SaveLater();
+		FM_Play();
+	}
+	UI_DrawFMFrequency(gSettings.FmFrequency);
+}
+
+// Memory and frequency mode, as # does with channels
+void FM_ToggleList(void)
+{
+	Preset_t Preset;
+
+	gInputBoxWriteIndex = 0;
+	gFmList = !gFmList;
+	UI_Repaint();
+	if (gFmList && FindPreset(&Preset) == PRESETS) {
+		FM_NextPreset(FM_FORWARD);
+	}
+}
+
+// Memory mode: like in the menu the middle row is the chosen one
+void FM_DrawList(void)
+{
+	Preset_t Preset;
+	const uint8_t Now = FindPreset(&Preset);
 	uint8_t i;
 
-	if (Index == PRESETS) {
-		Index = bForward ? PRESETS - 1 : 0;
-	}
-	for (i = 0; i < PRESETS; i++) {
-		Index = (Index + (bForward ? 1 : PRESETS - 1)) % PRESETS;
-		if (LoadPreset(Index, &Preset)) {
-			gSettings.FmFrequency = Preset.Frequency;
-			SETTINGS_SaveLater();
-			UI_DrawFMFrequency(gSettings.FmFrequency);
-			FM_Play();
-			break;
+	for (i = 0; i < 3; i++) {
+		uint8_t Index = Now;
+
+		if (i != 1 && Now < PRESETS) {
+			Index = Step(Now, i ? FM_FORWARD : FM_BACK, &Preset);
 		}
+		if (Index == PRESETS || (i != 1 && Index == Now)) {
+			memcpy(Preset.Name, i == 1 ? "Hold *=add" : "          ", sizeof(Preset.Name));
+			memset(gShortString, ' ', 5);
+		} else {
+			LoadPreset(Index, &Preset);
+			UI_FormatFM(Preset.Frequency);
+		}
+		gColorForeground = i == 1 ? COLOR_YELLOW : gAccent;
+		UI_DrawString(116, 72 - (i * 24), gShortString, 5);
+		gColorForeground = COLOR_FOREGROUND;
+		UI_DrawString(24, 72 - (i * 24), Preset.Name, 10);
 	}
 }
 
@@ -243,15 +300,19 @@ bool FM_TogglePreset(void)
 		if (Index == PRESETS) {
 			return false;	// full
 		}
-		memcpy(Preset.Name, "Preset    ", sizeof(Preset.Name));
-		Preset.Name[7] = '0' + ((Index + 1) / 10);
-		Preset.Name[8] = '0' + ((Index + 1) % 10);
+		memcpy(Preset.Name, "Station   ", sizeof(Preset.Name));
+		Preset.Name[8] = '0' + ((Index + 1) / 10);
+		Preset.Name[9] = '0' + ((Index + 1) % 10);
 		Preset.Frequency = gSettings.FmFrequency;
 	} else {
 		memset(&Preset, 0xFF, sizeof(Preset));
 	}
 	SETTINGS_WriteLists(LISTS_FM + (Index * sizeof(Preset)), &Preset, sizeof(Preset));
-	UI_DrawFMFrequency(gSettings.FmFrequency);
+	if (gFmList && !bAdd) {
+		FM_NextPreset(FM_FORWARD);
+	} else {
+		UI_DrawFMFrequency(gSettings.FmFrequency);
+	}
 
 	return bAdd;
 }

@@ -27,7 +27,7 @@ void Task_UpdateScreen(void)
 		gRedrawScreen = false;
 		if (!DATA_WasDataReceived()) {
 			if (gScreenMode == SCREEN_MAIN && !gReceptionMode) {
-				UI_DrawMain(true);
+				UI_Repaint();
 			}
 		} else if (gScreenMode == SCREEN_MAIN && !gReceptionMode) {
 			if (gFM_Mode == FM_MODE_OFF) {
