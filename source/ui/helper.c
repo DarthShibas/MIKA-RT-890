@@ -360,11 +360,14 @@ void UI_DrawCss(uint8_t CodeType, uint16_t Code, uint8_t Encrypt, bool bMute, ui
 	}
 }
 
+const char UI_PowerNames[3][8] = { "Low", "Medium", "High" };
+
 void UI_DrawTxPower(uint8_t Vfo)
 {
-	const bool bLow = gVfoState[Vfo].bIsLowPower;
+	static const uint16_t Color[3] = { COLOR_RGB(4, 32, 6), COLOR_RGB(2, 26, 24), COLOR_RGB(28, 14, 2) };
+	const uint8_t Power = CHANNELS_GetPower(&gVfoState[Vfo]);
 
-	THEME_Chip(135, 43 - (Vfo * 41), bLow ? "L" : "H", 1, bLow ? COLOR_RGB(4, 32, 6) : COLOR_RGB(28, 14, 2));
+	THEME_Chip(135, 43 - (Vfo * 41), &"L\0M\0H"[Power * 2], 1, Color[Power]);
 }
 
 void ConvertRssiToDbm(uint16_t Rssi) {

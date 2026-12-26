@@ -417,10 +417,12 @@ void UI_DrawSettingRepeaterMode(uint8_t Index)
 	UI_DrawSettingOptionEx(Mode[(Index + 1) % 3], 13, 1);
 }
 
-void UI_DrawSettingTxPower(void)
+void UI_DrawSettingTxPower(uint8_t Index)
 {
-	UI_DrawSettingOptionEx("High", 4, 0);
-	UI_DrawSettingOptionEx("Low ", 4, 1);
+	static const char Mode[3][7] = { "High  ", "Medium", "Low   " };
+
+	UI_DrawSettingOptionEx(Mode[Index], 6, 0);
+	UI_DrawSettingOptionEx(Mode[(Index + 1) % 3], 6, 1);
 }
 
 void UI_DrawSettingSquelchMode(uint8_t Index)

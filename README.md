@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v2.8 for the Radtel RT-890
+# MIKA v2.9 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -20,6 +20,14 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 - The seven US weather channels, FM radio, spectrum, scan lists, AM, LSB and USB receive
 - Receive only below 136 MHz, from 174 to 240 MHz (with 1.25 m), above 560 MHz and on the weather channels
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
+
+## Changes in 2.9
+- **Low, Medium, High, the same on every MIKA and KITSUNE radio:** low 1 W, medium about half of high but at least 2.5 W, high all the
+  radio has. On this one: 1.1 W, 2.5 W and 4.5 W on 2 m, about 1 W, 2.8 W and 3.7 W on 70 cm. All of these were measured on one
+  radio, except low on 70 cm: its level lies between two measured ones, 0.4 and 1.36 W
+- Menus 84 and 85, the strength of low power, are gone. Holding 4 goes through the three
+- GMRS channels 8 to 14 still get their half watt at most, whatever is chosen, as the law asks
+- An older MIKA or OEFW takes a medium channel as low
 
 ## Changes in 2.8
 - Low power starts at 5 on VHF and 7 on UHF. Measured on one radio: 1.10 W at 146.520 and 1.36 W at 446.000 MHz
@@ -89,7 +97,7 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 
 ## Install
 **On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 2.1 has MIKA built in. Choose **Radtel RT-890**, open
-its **Firmware** tab, make the full backup, then choose **Install MIKA v2.8**. The update mode is: hold both side keys while
+its **Firmware** tab, make the full backup, then choose **Install MIKA v2.9**. The update mode is: hold both side keys while
 switching on.
 
 **In a browser:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.

@@ -49,7 +49,7 @@ static const ChannelInfo_t VfoTemplate[2] = {
 		.bIsLowPower = 0,
 		.bIsNarrow = 0,
 
-		._0x11 = 0x11,
+		.Power = 0x11,
 		.Scramble = 0x00,
 		.IsInscanList = 0xFF,
 		._0x14 = 0xFF,
@@ -74,7 +74,7 @@ static const ChannelInfo_t VfoTemplate[2] = {
 		.bIsLowPower = 0,
 		.bIsNarrow = 0,
 
-		._0x11 = 0x11,
+		.Power = 0x11,
 		.Scramble = 0x00,
 		.IsInscanList = 0xFF,
 		._0x14 = 0xFF,
@@ -85,6 +85,17 @@ static const ChannelInfo_t VfoTemplate[2] = {
 
 // WX1 to WX7
 const uint32_t NOAA_Frequencies[NOAA_COUNT] = { 16255000, 16240000, 16247500, 16242500, 16245000, 16250000, 16252500 };
+
+uint8_t CHANNELS_GetPower(const ChannelInfo_t *pInfo)
+{
+	return !pInfo->bIsLowPower ? POWER_HIGH : pInfo->Power == POWER_MEDIUM ? POWER_MED : POWER_LOW;
+}
+
+void CHANNELS_SetPower(ChannelInfo_t *pInfo, uint8_t Power)
+{
+	pInfo->bIsLowPower = Power != POWER_HIGH;
+	pInfo->Power = Power == POWER_MED ? POWER_MEDIUM : 0x11;
+}
 
 uint16_t gFreeChannelsCount;
 uint8_t gListsUsed;

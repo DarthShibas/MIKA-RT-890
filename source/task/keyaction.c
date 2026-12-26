@@ -240,10 +240,10 @@ void KeypressAction(uint8_t Action) {
 
 			case ACTION_TX_POWER:
 				RADIO_CancelMode();
-				gVfoState[gSettings.CurrentVfo].bIsLowPower ^= 1;
+				CHANNELS_SetPower(&gVfoState[gSettings.CurrentVfo], (CHANNELS_GetPower(&gVfoState[gSettings.CurrentVfo]) + 1) % 3);
 				UI_DrawTxPower(gSettings.CurrentVfo);
 				CHANNELS_SaveVfo();
-				UI_DrawDialogText(DIALOG_TX_POWER, gVfoState[gSettings.CurrentVfo].bIsLowPower);
+				UI_DrawDialogText(DIALOG_TX_POWER, CHANNELS_GetPower(&gVfoState[gSettings.CurrentVfo]) != POWER_HIGH);
 				break;
 
 			case ACTION_SQ_LEVEL:

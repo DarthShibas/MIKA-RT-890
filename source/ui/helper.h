@@ -51,6 +51,7 @@ void ConvertRssiToDbm(uint16_t Rssi);
 void ConvertRssiToSmeter(uint16_t Rssi);
 void UI_DrawRxDBM(uint8_t Vfo, bool Clear);
 void UI_DrawRxSmeter (uint8_t Vfo, bool Clear);
+extern const char UI_PowerNames[3][8];	// low, medium, high
 void UI_DrawTxPower(uint8_t Vfo);
 void UI_DrawChannel(uint16_t Channel, uint8_t Vfo);
 void UI_DrawBadge(uint8_t Vfo);

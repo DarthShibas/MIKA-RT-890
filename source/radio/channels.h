@@ -42,14 +42,21 @@ typedef struct __attribute__((packed)) {
 	uint8_t ScanAdd:1;
 	uint8_t bIsLowPower:1;
 	uint8_t bIsNarrow:1;
-	// 0x11
-	uint8_t _0x11;
+	// 0x11: with bIsLowPower, POWER_MEDIUM makes it medium. Up to v2.8 it was unused, and the channel is low there
+	uint8_t Power;
 	uint8_t Scramble;
 	uint8_t IsInscanList;		// 8 lists: 1 bit per list
 	uint8_t _0x14;
 	uint8_t _0x15;
 	char Name[10];
 } ChannelInfo_t;
+
+#define POWER_MEDIUM 'M'
+
+enum { POWER_LOW, POWER_MED, POWER_HIGH };
+
+uint8_t CHANNELS_GetPower(const ChannelInfo_t *pInfo);
+void CHANNELS_SetPower(ChannelInfo_t *pInfo, uint8_t Power);
 
 extern uint16_t gFreeChannelsCount;
 extern uint8_t gListsUsed;	// a bit for each scan list with a channel in it

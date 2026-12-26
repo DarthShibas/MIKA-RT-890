@@ -104,8 +104,6 @@ enum {
 	MENU_LIST_NAME,
 	MENU_CH_SCAN,
 	MENU_STANDBY,
-	MENU_LOW_VHF,
-	MENU_LOW_UHF,
 };
 
 extern uint32_t gSettingGolay;

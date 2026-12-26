@@ -126,8 +126,6 @@ static const char Menu[][14] = {
 	"List Name     ",
 	"Scan This CH  ",
 	"Standby Screen",
-	"Low Power VHF ",
-	"Low Power UHF ",
 };
 
 static const ChannelInfo_t EmptyChannel = {
@@ -147,7 +145,7 @@ static const ChannelInfo_t EmptyChannel = {
 	.bIsLowPower = 1,
 	.bIsNarrow = 1,
 
-	._0x11 = 0xFF,
+	.Power = 0xFF,
 	.Scramble = 0xFF,
 	.IsInscanList = 0xFF,
 	._0x14 = 0xFF,
@@ -411,12 +409,6 @@ void MENU_AcceptSetting(void)
 		SETTINGS_SaveGlobals();
 		break;
 
-	case MENU_LOW_VHF:
-	case MENU_LOW_UHF:
-		gExtendedSettings.LowPower[gMenuIndex - MENU_LOW_VHF] = 10 + (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
-		SETTINGS_SaveGlobals();
-		break;
-
 	case MENU_STANDBY:
 		gExtendedSettings.Standby = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
 		SETTINGS_SaveGlobals();
@@ -545,7 +537,7 @@ void MENU_AcceptSetting(void)
 		break;
 
 	case MENU_TX_POWER:
-		gVfoState[gSettings.CurrentVfo].bIsLowPower = gSettingIndex;
+		CHANNELS_SetPower(&gVfoState[gSettings.CurrentVfo], POWER_HIGH - (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues);
 		CHANNELS_SaveVfo();
 		break;
 
@@ -816,13 +808,6 @@ void MENU_DrawSetting(void)
 		UI_DrawToggle();
 		break;
 
-	case MENU_LOW_VHF:
-	case MENU_LOW_UHF:
-		gSettingCurrentValue = gExtendedSettings.LowPower[gMenuIndex - MENU_LOW_VHF] - 10;
-		gSettingMaxValues = 10;
-		UI_DrawLevel(gSettingCurrentValue);
-		break;
-
 	case MENU_STANDBY:
 		gSettingCurrentValue = gExtendedSettings.Standby;
 		gSettingMaxValues = 5;
@@ -965,8 +950,9 @@ void MENU_DrawSetting(void)
 		return;
 
 	case MENU_TX_POWER:
-		gSettingIndex = gVfoState[gSettings.CurrentVfo].bIsLowPower;
-		UI_DrawSettingTxPower();
+		gSettingCurrentValue = POWER_HIGH - CHANNELS_GetPower(&gVfoState[gSettings.CurrentVfo]);
+		gSettingMaxValues = 3;
+		UI_DrawSettingTxPower(gSettingCurrentValue);
 		break;
 
 	case MENU_MIC_GAIN:
@@ -1404,8 +1390,6 @@ void MENU_ScrollSetting(uint8_t Key)
 	case MENU_SQ_LEVEL:
 	case MENU_VOX_LEVEL:
 	case MENU_VOX_DELAY:
-	case MENU_LOW_VHF:
-	case MENU_LOW_UHF:
 		UI_DrawLevel(gSettingCurrentValue);
 		break;
 
@@ -1428,7 +1412,7 @@ void MENU_ScrollSetting(uint8_t Key)
 		break;
 
 	case MENU_TX_POWER:
-		UI_DrawSettingTxPower();
+		UI_DrawSettingTxPower(gSettingCurrentValue);
 		break;
 
 	case MENU_MIC_GAIN:

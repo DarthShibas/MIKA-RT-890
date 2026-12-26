@@ -45,7 +45,7 @@ static void DrawCard(uint8_t Vfo)
 		UI_DrawScanLists(Vfo);
 	}
 	if (bActive && gRadioMode == RADIO_MODE_TX) {
-		UI_DrawBar(gVfoState[Vfo].bIsLowPower ? 40 : 100, Vfo);
+		UI_DrawBar(35 + 65 * CHANNELS_GetPower(&gVfoState[Vfo]) / 2, Vfo);
 	}
 	UI_DrawModulation(Vfo);
 	UI_DrawTxPower(Vfo);

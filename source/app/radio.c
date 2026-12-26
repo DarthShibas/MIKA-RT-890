@@ -55,7 +55,7 @@ uint16_t gCode;
 
 static bool bReceiveOnly;
 static bool bGmrsHalfWatt;	// this transmission is low and narrow, whatever the channel says
-static uint8_t bWasLow, bWasNarrow;
+static uint8_t bWasNarrow;
 
 static void EnableTxAmp(bool bEnable)
 {
@@ -75,7 +75,6 @@ static void TuneCurrentVfo(void)
 {
 	if (bGmrsHalfWatt) {
 		bGmrsHalfWatt = false;
-		gMainVfo->bIsLowPower = bWasLow;
 		gMainVfo->bIsNarrow = bWasNarrow;
 	}
 	if (gSettings.RepeaterMode == 2) {
@@ -142,21 +141,28 @@ static bool TuneTX(bool bUseMic)
 	}
 
 	const uint32_t Frequency = gVfoInfo[gCurrentVfo].Frequency;
-	uint8_t Level = gExtendedSettings.LowPower[Frequency > 24000000] - 10;
+	// The same three on every MIKA and KITSUNE radio: low 1 W, medium 2.5 W, high what the radio has.
+	// Measured: low 1.1 W on 2 m (the factory's low power at gain level 5) and between 0.4 W (6) and 1.36 W (7) on 70 cm;
+	// medium 2.5 and 2.8 W (the factory's low power, full gain); high 4.5 and 3.7 W
+	const uint8_t Power = CHANNELS_GetPower(gMainVfo);
+	uint8_t Bias = Power == POWER_HIGH ? gTxPowerLevelHigh : gTxPowerLevelLow;
+	uint8_t Level = Power != POWER_LOW ? 9 : 5;
+
+	if (Power == POWER_LOW && Frequency > 24000000) {
+		Level = 7;
+		Bias -= Bias / 10;
+	}
 
 	// GMRS 8 to 14: at most half a watt, and narrow. Level 6 measured 0.4 W
 	if (Frequency > 46755000 && Frequency < 46772500 && Frequency % 2500 == 1250) {
 		if (!bGmrsHalfWatt) {
 			bGmrsHalfWatt = true;
-			bWasLow = gMainVfo->bIsLowPower;
 			bWasNarrow = gMainVfo->bIsNarrow;
 		}
-		gMainVfo->bIsLowPower = true;
 		gMainVfo->bIsNarrow = true;
 		BK4819_SetFilterBandwidth(true);
-		if (Level > 6) {
-			Level = 6;
-		}
+		Bias = gTxPowerLevelLow;
+		Level = 6;
 	}
 	gCode = gVfoInfo[gCurrentVfo].Code;
 	BK4819_SetFrequency(Frequency);
@@ -179,11 +185,7 @@ static bool TuneTX(bool bUseMic)
 			BK4819_SetAFResponseCoefficients(true, true, 5);
 		}
 		EnableTxAmp(true);
-		if (gMainVfo->bIsLowPower) {
-			BK4819_SetupPowerAmplifier(gTxPowerLevelLow, Level);
-		} else {
-			BK4819_SetupPowerAmplifier(gTxPowerLevelHigh, 9);
-		}
+		BK4819_SetupPowerAmplifier(Bias, Level);
 
 		return true;
 	} else {
