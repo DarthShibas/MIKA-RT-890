@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v2.4 for the Radtel RT-890
+# MIKA v2.5 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -20,6 +20,9 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 - The seven US weather channels, FM radio, spectrum, scan lists, AM, LSB and USB receive
 - Receive only below 136 MHz, above 560 MHz and on the weather channels
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
+
+## Changes in 2.5
+- Spectrum: the 70 cm band is 420 to 480 MHz. Where the radio transmits is unchanged
 
 ## Changes in 2.4
 - Menu 80 is now called Scan List
@@ -64,12 +67,12 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 
 ## Install
 **On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 2.1 has MIKA built in. Choose **Radtel RT-890**, open
-its **Firmware** tab, make the full backup, then choose **Install MIKA v2.4**. The update mode is: hold both side keys while
+its **Firmware** tab, make the full backup, then choose **Install MIKA v2.5**. The update mode is: hold both side keys while
 switching on.
 
 **In a browser:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.
 
-Menu 71 should then say **MIKA V2.4**. Transmit only where you are licensed to.
+Menu 71 should then say **MIKA V2.5**. Transmit only where you are licensed to.
 
 ## Keys, held down
 | Key | | Key | |
