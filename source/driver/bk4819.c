@@ -337,19 +337,9 @@ void BK4819_SetSquelchRSSI(void)
 
 void BK4819_SetFilterBandwidth(bool bIsNarrow)
 {
-	// Check if modulation is FM
+	// The maker's values. For a while both were 0x1408, a very narrow one: Wide and Narrow made no difference
 	if (gMainVfo->gModulationType == 0) { // if FM
-		if (bIsNarrow) {
-			//BK4819_WriteRegister(0x43, 0x4048); //stock
-			//BK4819_WriteRegister(0x43, 0x7B08); //kamil/fagci
-			BK4819_WriteRegister(0x43, 0x1408);
-			//BK4819_WriteRegister(0x43, 0x4408); //egzumer
-		} else {
-			//BK4819_WriteRegister(0x43, 0x3028); //stock
-			//BK4819_WriteRegister(0x43, 0x7B08); //kamil/fagci
-			BK4819_WriteRegister(0x43, 0x1408);
-			//BK4819_WriteRegister(0x43, 0x45A8); //egzumer
-		}
+		BK4819_WriteRegister(0x43, bIsNarrow ? 0x4048 : 0x3028);
 	}
 }
 

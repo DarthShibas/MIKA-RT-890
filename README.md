@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v2.7 for the Radtel RT-890
+# MIKA v2.8 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -20,6 +20,11 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 - The seven US weather channels, FM radio, spectrum, scan lists, AM, LSB and USB receive
 - Receive only below 136 MHz, from 174 to 240 MHz (with 1.25 m), above 560 MHz and on the weather channels
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
+
+## Changes in 2.8
+- Low power starts at 5 on VHF and 7 on UHF. Measured on one radio: 1.10 W at 146.520 and 1.36 W at 446.000 MHz
+- GMRS channels 8 to 14 (467.5625 to 467.7125 MHz) always transmit narrow and with about 0.4 W, as the FCC's rules ask
+- Wide and Narrow work. Since v2.0 both used the same, very narrow filter, for receiving and transmitting. Now they are the maker's
 
 ## Changes in 2.7
 - Low power can be set, in menu 84 for VHF and 85 for UHF: 0 is the weakest, 9 is what it was before, 4 is the start. On one radio
@@ -84,12 +89,12 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 
 ## Install
 **On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 2.1 has MIKA built in. Choose **Radtel RT-890**, open
-its **Firmware** tab, make the full backup, then choose **Install MIKA v2.7**. The update mode is: hold both side keys while
+its **Firmware** tab, make the full backup, then choose **Install MIKA v2.8**. The update mode is: hold both side keys while
 switching on.
 
 **In a browser:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.
 
-Menu 71 should then say **MIKA V2.7**. Transmit only where you are licensed to.
+Menu 71 should then say **MIKA V2.8**. Transmit only where you are licensed to.
 
 ## Keys, held down
 | Key | | Key | |

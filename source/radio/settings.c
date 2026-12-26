@@ -156,7 +156,7 @@ static void Tidy(void)
 	gExtendedSettings.Standby = Within(gExtendedSettings.Standby, 4, 2);
 	for (i = 0; i < 2; i++) {
 		if ((uint8_t)(gExtendedSettings.LowPower[i] - 10) > 9) {
-			gExtendedSettings.LowPower[i] = 14;
+			gExtendedSettings.LowPower[i] = i ? 17 : 15;	// measured: 1.1 W on 2 m, 1.4 W on 70 cm
 		}
 	}
 	gExtendedSettings.ScanDelay = Within(gExtendedSettings.ScanDelay, 61, 35);

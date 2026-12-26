@@ -54,6 +54,8 @@ bool gNoaaMode;
 uint16_t gCode;
 
 static bool bReceiveOnly;
+static bool bGmrsHalfWatt;	// this transmission is low and narrow, whatever the channel says
+static uint8_t bWasLow, bWasNarrow;
 
 static void EnableTxAmp(bool bEnable)
 {
@@ -71,6 +73,11 @@ static void EnableTxAmp(bool bEnable)
 
 static void TuneCurrentVfo(void)
 {
+	if (bGmrsHalfWatt) {
+		bGmrsHalfWatt = false;
+		gMainVfo->bIsLowPower = bWasLow;
+		gMainVfo->bIsNarrow = bWasNarrow;
+	}
 	if (gSettings.RepeaterMode == 2) {
 		// Frequency reversal
 		gVfoInfo[gCurrentVfo]  = gMainVfo->TX;
@@ -134,8 +141,25 @@ static bool TuneTX(bool bUseMic)
 		gVfoInfo[gCurrentVfo] = gMainVfo->TX;
 	}
 
+	const uint32_t Frequency = gVfoInfo[gCurrentVfo].Frequency;
+	uint8_t Level = gExtendedSettings.LowPower[Frequency > 24000000] - 10;
+
+	// GMRS 8 to 14: at most half a watt, and narrow. Level 6 measured 0.4 W
+	if (Frequency > 46755000 && Frequency < 46772500 && Frequency % 2500 == 1250) {
+		if (!bGmrsHalfWatt) {
+			bGmrsHalfWatt = true;
+			bWasLow = gMainVfo->bIsLowPower;
+			bWasNarrow = gMainVfo->bIsNarrow;
+		}
+		gMainVfo->bIsLowPower = true;
+		gMainVfo->bIsNarrow = true;
+		BK4819_SetFilterBandwidth(true);
+		if (Level > 6) {
+			Level = 6;
+		}
+	}
 	gCode = gVfoInfo[gCurrentVfo].Code;
-	BK4819_SetFrequency(gVfoInfo[gCurrentVfo].Frequency);
+	BK4819_SetFrequency(Frequency);
 	if (gSettings.BandInfo[gCurrentFrequencyBand] == BAND_136MHz && !IsReceiveOnly()) {
 		BK4819_EnableFilter(false);
 		if (gMainVfo->bMuteEnabled) {
@@ -156,7 +180,7 @@ static bool TuneTX(bool bUseMic)
 		}
 		EnableTxAmp(true);
 		if (gMainVfo->bIsLowPower) {
-			BK4819_SetupPowerAmplifier(gTxPowerLevelLow, gExtendedSettings.LowPower[gUseUhfFilter] - 10);
+			BK4819_SetupPowerAmplifier(gTxPowerLevelLow, Level);
 		} else {
 			BK4819_SetupPowerAmplifier(gTxPowerLevelHigh, 9);
 		}
