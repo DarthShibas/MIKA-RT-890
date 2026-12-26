@@ -154,6 +154,11 @@ static void Tidy(void)
 	}
 	gExtendedSettings.Theme = Within(gExtendedSettings.Theme, THEME_COUNT - 1, THEME_DEFAULT);
 	gExtendedSettings.Standby = Within(gExtendedSettings.Standby, 4, 2);
+	for (i = 0; i < 2; i++) {
+		if ((uint8_t)(gExtendedSettings.LowPower[i] - 10) > 9) {
+			gExtendedSettings.LowPower[i] = 14;
+		}
+	}
 	gExtendedSettings.ScanDelay = Within(gExtendedSettings.ScanDelay, 61, 35);
 	gExtendedSettings.MicGainLevel = Within(gExtendedSettings.MicGainLevel, 31, 19);
 	if (gExtendedSettings.ScanResume == 0) {

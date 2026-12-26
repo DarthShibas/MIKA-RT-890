@@ -615,11 +615,16 @@ void BK4819_GenTail(bool bIsNarrow)
 	}
 }
 
-void BK4819_SetupPowerAmplifier(uint8_t Bias)
+// Level 0 to 9: less gain in the two driver stages, and less bias. 9 is all of it
+void BK4819_SetupPowerAmplifier(uint8_t Bias, uint8_t Level)
 {
+	static const uint8_t Gain[10] = { 000, 010, 020, 021, 031, 032, 042, 053, 065, 077 };
 	uint16_t Value;
 
-	Value = (Bias << 10) | 0x7F;
+	if (Bias) {
+		Bias = 1 + (Bias - 1) * Level / 9;
+	}
+	Value = (Bias << 10) | 0x40 | Gain[Level];
 	if (Bias) {
 		Value |= 0x80;
 	}

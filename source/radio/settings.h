@@ -181,6 +181,7 @@ typedef struct __attribute__((packed)) {
 	// 0x16: MIKA_MAGIC once MIKA has started with its own settings
 	uint16_t Magic;
 	uint8_t Standby;	// what stays when the backlight goes off: 0 nothing, 1 to 4 a dim screen
+	uint8_t LowPower[2];	// strength of low power, VHF and UHF: 10 and 0 to 9
 } gExtendedSettings_t;
 
 #define MIKA_MAGIC 0xA12B

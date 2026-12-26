@@ -126,6 +126,8 @@ static const char Menu[][14] = {
 	"List Name     ",
 	"Scan This CH  ",
 	"Standby Screen",
+	"Low Power VHF ",
+	"Low Power UHF ",
 };
 
 static const ChannelInfo_t EmptyChannel = {
@@ -406,6 +408,12 @@ void MENU_AcceptSetting(void)
 		if (!gSettings.KeyBeep) {
 			SPEAKER_TurnOff(SPEAKER_OWNER_SYSTEM);
 		}
+		SETTINGS_SaveGlobals();
+		break;
+
+	case MENU_LOW_VHF:
+	case MENU_LOW_UHF:
+		gExtendedSettings.LowPower[gMenuIndex - MENU_LOW_VHF] = 10 + (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
 		SETTINGS_SaveGlobals();
 		break;
 
@@ -806,6 +814,13 @@ void MENU_DrawSetting(void)
 	case MENU_KEY_BEEP:
 		gSettingIndex = gSettings.KeyBeep;
 		UI_DrawToggle();
+		break;
+
+	case MENU_LOW_VHF:
+	case MENU_LOW_UHF:
+		gSettingCurrentValue = gExtendedSettings.LowPower[gMenuIndex - MENU_LOW_VHF] - 10;
+		gSettingMaxValues = 10;
+		UI_DrawLevel(gSettingCurrentValue);
 		break;
 
 	case MENU_STANDBY:
@@ -1389,6 +1404,8 @@ void MENU_ScrollSetting(uint8_t Key)
 	case MENU_SQ_LEVEL:
 	case MENU_VOX_LEVEL:
 	case MENU_VOX_DELAY:
+	case MENU_LOW_VHF:
+	case MENU_LOW_UHF:
 		UI_DrawLevel(gSettingCurrentValue);
 		break;
 

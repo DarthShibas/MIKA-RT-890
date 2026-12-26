@@ -113,12 +113,13 @@ static void TuneCurrentVfo(void)
 	BK4819_EnableFilter(true);
 }
 
-// Weather stations' own channels, and what the transmitter isn't made for
+// Weather stations' own channels, and what the transmitter isn't made for. From 174 to 240 MHz, with 1.25 m in it, only
+// 0.07 W come out, however hard the amplifier is driven
 static bool IsReceiveOnly(void)
 {
 	const uint32_t Frequency = gVfoInfo[gCurrentVfo].Frequency;
 
-	return Frequency < 13600000 || Frequency > 56000000 || (Frequency >= 16240000 && Frequency <= 16255000);
+	return Frequency < 13600000 || (Frequency > 17400000 && Frequency < 24000000) || Frequency > 56000000 || (Frequency >= 16240000 && Frequency <= 16255000);
 }
 
 static bool TuneTX(bool bUseMic)
@@ -154,7 +155,11 @@ static bool TuneTX(bool bUseMic)
 			BK4819_SetAFResponseCoefficients(true, true, 5);
 		}
 		EnableTxAmp(true);
-		BK4819_SetupPowerAmplifier(gMainVfo->bIsLowPower ? gTxPowerLevelLow : gTxPowerLevelHigh);
+		if (gMainVfo->bIsLowPower) {
+			BK4819_SetupPowerAmplifier(gTxPowerLevelLow, gExtendedSettings.LowPower[gUseUhfFilter] - 10);
+		} else {
+			BK4819_SetupPowerAmplifier(gTxPowerLevelHigh, 9);
+		}
 
 		return true;
 	} else {
@@ -508,7 +513,7 @@ void RADIO_EndTX(void)
 	}
 	BK4819_GenTail(gMainVfo->bIsNarrow);
 	gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_RED);
-	BK4819_SetupPowerAmplifier(0);
+	BK4819_SetupPowerAmplifier(0, 9);
 	TuneCurrentVfo();
 	UI_DrawSomething();
 	gBatteryTimer = 3000;

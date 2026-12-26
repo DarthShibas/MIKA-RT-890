@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v2.6 for the Radtel RT-890
+# MIKA v2.7 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -18,8 +18,14 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 - The VFO that is receiving turns green, the one transmitting turns red, with a signal meter and a live microphone meter
 - Transmits right after installing. If it can't, the screen says why
 - The seven US weather channels, FM radio, spectrum, scan lists, AM, LSB and USB receive
-- Receive only below 136 MHz, above 560 MHz and on the weather channels
+- Receive only below 136 MHz, from 174 to 240 MHz (with 1.25 m), above 560 MHz and on the weather channels
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
+
+## Changes in 2.7
+- Low power can be set, in menu 84 for VHF and 85 for UHF: 0 is the weakest, 9 is what it was before, 4 is the start. On one radio
+  low power measured 2.5 W on 2 m and 2.8 W on 70 cm, high 4.5 W and 3.7 W. High is unchanged. What each step gives has not been
+  measured yet
+- 174 to 240 MHz, with the 1.25 m band, is receive only: only 0.07 W came out there, on high and on low
 
 ## Changes in 2.6
 - Scan: EXIT or MENU stops on the station you hear. With nothing on the air it stops on the channel the scan is at. UP and DOWN
@@ -78,12 +84,12 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 
 ## Install
 **On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 2.1 has MIKA built in. Choose **Radtel RT-890**, open
-its **Firmware** tab, make the full backup, then choose **Install MIKA v2.6**. The update mode is: hold both side keys while
+its **Firmware** tab, make the full backup, then choose **Install MIKA v2.7**. The update mode is: hold both side keys while
 switching on.
 
 **In a browser:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.
 
-Menu 71 should then say **MIKA V2.6**. Transmit only where you are licensed to.
+Menu 71 should then say **MIKA V2.7**. Transmit only where you are licensed to.
 
 ## Keys, held down
 | Key | | Key | |
