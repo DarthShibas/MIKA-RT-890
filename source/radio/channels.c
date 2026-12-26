@@ -179,19 +179,8 @@ void CHANNELS_NextNOAA(uint8_t Key)
 
 void CHANNELS_NextFM(uint8_t Key)
 {
-	if (Key == KEY_UP) {
-		gSettings.FmFrequency++;
-		if (gSettings.FmFrequency > 1080) {
-			gSettings.FmFrequency = 640;
-		}
-	} else {
-		gSettings.FmFrequency--;
-		if (gSettings.FmFrequency < 640) {
-			gSettings.FmFrequency = 1080;
-		}
-	}
+	FM_Step(Key == KEY_UP);
 	SETTINGS_SaveLater();
-	UI_DrawFMFrequency(gSettings.FmFrequency);
 	FM_Play();
 }
 

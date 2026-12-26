@@ -192,7 +192,7 @@ void KeypressAction(uint8_t Action) {
 				break;
 
 			case ACTION_SCAN:
-				gScanLastRxFreqOrChannel = WORKMODE(gSettings.CurrentVfo) ? gSettings.VfoChNo[gSettings.CurrentVfo] : gVfoInfo[gSettings.CurrentVfo].Frequency;
+				gScanParked = false;
 				RADIO_CancelMode();
 				gManualScanDirection = gSettings.ScanDirection;
 				gScannerMode ^= 1;

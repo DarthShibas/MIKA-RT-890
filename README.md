@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v2.5 for the Radtel RT-890
+# MIKA v2.6 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -20,6 +20,17 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 - The seven US weather channels, FM radio, spectrum, scan lists, AM, LSB and USB receive
 - Receive only below 136 MHz, above 560 MHz and on the weather channels
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
+
+## Changes in 2.6
+- Scan: EXIT or MENU stops on the station you hear. With nothing on the air it stops on the channel the scan is at. UP and DOWN
+  go on from there in that direction. With "No resume" the scan stays on a station until you press UP or DOWN
+- The spectrum measures the way the RT-752 does: it holds the receiver's gain still and waits for the signal meter to settle, so
+  bars and red line stay put. Its keys are the same on both radios: UP and DOWN next signal, `2` and `5` band, `6` and `9` level,
+  `3` mode, `7` let go, MENU take the frequency along, EXIT leave. `#` for the filter width is only on this radio
+- FM radio, the keys all MIKA and KITSUNE radios are getting: UP and DOWN tune by 0.1 MHz, held they look for the next station,
+  `*` looks for the next one up, `#` shows the station list, MENU saves or removes the station, digits type a frequency, EXIT
+  leaves. Signal bars show how strong it is. Holding `*` still saves too
+- FM radio range is 87.5 to 108 MHz, and the search now measures each frequency after tuning to it, not before
 
 ## Changes in 2.5
 - Spectrum: the 70 cm band is 420 to 480 MHz. Where the radio transmits is unchanged
@@ -67,12 +78,12 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 
 ## Install
 **On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 2.1 has MIKA built in. Choose **Radtel RT-890**, open
-its **Firmware** tab, make the full backup, then choose **Install MIKA v2.5**. The update mode is: hold both side keys while
+its **Firmware** tab, make the full backup, then choose **Install MIKA v2.6**. The update mode is: hold both side keys while
 switching on.
 
 **In a browser:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.
 
-Menu 71 should then say **MIKA V2.5**. Transmit only where you are licensed to.
+Menu 71 should then say **MIKA V2.6**. Transmit only where you are licensed to.
 
 ## Keys, held down
 | Key | | Key | |

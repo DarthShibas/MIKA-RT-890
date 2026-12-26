@@ -102,7 +102,7 @@ void FM_UpdateFrequency(void)
 	for (i = 0; i < 4; i++) {
 		Frequency = (Frequency * 10) + gInputBox[i];
 	}
-	if (Frequency >= 640 && Frequency <= 1080) {
+	if (Frequency >= 875 && Frequency <= 1080) {
 		gSettings.FmFrequency = Frequency;
 	}
 	UI_DrawFMFrequency(gSettings.FmFrequency);
@@ -216,6 +216,40 @@ bool FM_GetPresetName(char *pName)
 	return true;
 }
 
+// The next station up or down: Task_CheckScannerFM goes on from here
+void FM_Seek(bool bUp)
+{
+	if (gFmList) {
+		FM_ToggleList();
+	}
+	gFM_Mode = bUp ? FM_MODE_SCROLL_UP : FM_MODE_SCROLL_DOWN;
+	FM_SeekStep();
+}
+
+// One step of 0.1 MHz, around the end of the band
+void FM_Step(bool bUp)
+{
+	uint16_t Frequency = gSettings.FmFrequency + (bUp ? 1 : -1);
+
+	if (Frequency > 1080) {
+		Frequency = 875;
+	} else if (Frequency < 875) {
+		Frequency = 1080;
+	}
+	gSettings.FmFrequency = Frequency;
+	UI_DrawFMFrequency(Frequency);
+}
+
+void FM_SeekStep(void)
+{
+	do {	// US stations are on odd tenths
+		FM_Step(gFM_Mode == FM_MODE_SCROLL_UP);
+	} while (!(gSettings.FmFrequency & 1));
+	FM_Tune(gSettings.FmFrequency);
+	FM_SetVolume(0);
+	SPEAKER_TurnOff(SPEAKER_OWNER_FM);
+}
+
 // The next or previous line of the list that isn't empty, PRESETS if there is none
 static uint8_t Step(uint8_t Index, uint8_t Way, Preset_t *pPreset)
 {
@@ -274,7 +308,7 @@ void FM_DrawList(void)
 			Index = Step(Now, i ? FM_FORWARD : FM_BACK, &Preset);
 		}
 		if (Index == PRESETS || (i != 1 && Index == Now)) {
-			memcpy(Preset.Name, i == 1 ? "Hold *=add" : "          ", sizeof(Preset.Name));
+			memcpy(Preset.Name, i == 1 ? "MENU = add" : "          ", sizeof(Preset.Name));
 			memset(gShortString, ' ', 5);
 		} else {
 			LoadPreset(Index, &Preset);
@@ -315,6 +349,18 @@ bool FM_TogglePreset(void)
 	}
 
 	return bAdd;
+}
+
+// How strong the station is: nine bars at the top right
+void FM_DrawSignal(void)
+{
+	uint8_t Values[2];
+	uint8_t i;
+
+	BK1080_ReadRegisters(0x0A, Values, 2);
+	for (i = 0; i < 9; i++) {
+		DISPLAY_Fill(112 + (i * 3), 113 + (i * 3), 50, 52 + i, Values[1] >= 15 + (i * 5) ? COLOR_GREEN : COLOR_GREY);
+	}
 }
 
 bool FM_CheckSignal(void)

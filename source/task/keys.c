@@ -97,10 +97,12 @@ static void MAIN_KeyHandler(KEY_t Key)
 		return;
 	}
 
-	if (gScannerMode && gRadioMode == RADIO_MODE_RX && (Key == KEY_MENU || Key == KEY_EXIT)) {
-		// Stay with the station that is being heard
+	if (gScannerMode && (Key == KEY_MENU || Key == KEY_EXIT)) {
+		// Stay on the station that is being heard, or else on the channel it is at
 		SETTINGS_SaveState();
-		gpio_bits_set(GPIOA, BOARD_GPIOA_LED_GREEN);
+		if (gRadioMode == RADIO_MODE_RX) {
+			gpio_bits_set(GPIOA, BOARD_GPIOA_LED_GREEN);
+		}
 		BEEP_Play(740, 3, 80);
 		return;
 	}
@@ -114,21 +116,6 @@ static void MAIN_KeyHandler(KEY_t Key)
 			}
 			BEEP_Play(440, 4, 80);
 		}
-		return;
-	}
-
-	if (gScannerMode && (Key == KEY_MENU || Key == KEY_EXIT)) {
-		// Stop on the last channel that was heard, also after its signal has ended. With none, where the scan began
-		if (WORKMODE(gSettings.CurrentVfo)) {
-			CHANNELS_LoadChannel(gScanLastRxFreqOrChannel, gSettings.CurrentVfo);
-			gSettings.VfoChNo[gSettings.CurrentVfo] = gScanLastRxFreqOrChannel;
-		} else {
-			gVfoInfo[gSettings.CurrentVfo].Frequency = gScanLastRxFreqOrChannel;
-			gVfoState[gSettings.CurrentVfo].RX.Frequency = gScanLastRxFreqOrChannel;
-		}
-		RADIO_Tune(gSettings.CurrentVfo);
-		SETTINGS_SaveState();
-		BEEP_Play(740, 3, 80);
 		return;
 	}
 
@@ -155,8 +142,11 @@ static void MAIN_KeyHandler(KEY_t Key)
 
 	case KEY_MENU:
 		if (gInputBoxWriteIndex == 0) {
+			if (gFM_Mode == FM_MODE_PLAY) {		// save the station, or remove it
+				BEEP_Play(FM_TogglePreset() ? 740 : 440, 3, 80);
+			}
 			if (gFM_Mode > FM_MODE_STANDBY) {
-				break;
+				return;
 			}
 			gFrequencyReverse = false;
 			MENU_Redraw(true);
@@ -197,9 +187,8 @@ static void MAIN_KeyHandler(KEY_t Key)
 						// gSettings.StandbyArea = (Key + 1) & 1;
 						// SETTINGS_SaveGlobals();
 						gManualScanDirection = (Key == KEY_DOWN);
-						if (gRadioMode== RADIO_MODE_RX) {
-							gForceScan = true;
-						}
+						gScanParked = false;
+						gForceScan = true;
 					}
 				} else {
 					CHANNELS_NextNOAA(Key);
@@ -257,6 +246,13 @@ static void MAIN_KeyHandler(KEY_t Key)
 			FM_Play();
 			BEEP_Play(440, 4, 80);
 		}
+		break;
+
+	case KEY_STAR:
+		if (gFM_Mode == FM_MODE_PLAY) {
+			FM_Seek(true);
+		}
+		BEEP_Play(740, 3, 80);
 		break;
 
 	case KEY_HASH:
@@ -384,24 +380,7 @@ static void HandlerLong(KEY_t Key)
 						}
 						RADIO_Tune(gSettings.CurrentVfo);
 					} else {
-						if (gFmList) {
-							FM_ToggleList();
-						}
-						if (Key == KEY_UP) {
-							gFM_Mode = FM_MODE_SCROLL_UP;
-							gSettings.FmFrequency += 2;
-							if (gSettings.FmFrequency > 1080) {
-								gSettings.FmFrequency = 640;
-							}
-						} else {
-							gFM_Mode = FM_MODE_SCROLL_DOWN;
-							gSettings.FmFrequency -= 2;
-							if (gSettings.FmFrequency < 640) {
-								gSettings.FmFrequency = 1080;
-							}
-						}
-						UI_DrawFMFrequency(gSettings.FmFrequency);
-						FM_SetVolume(0);
+						FM_Seek(Key == KEY_UP);
 					}
 					bBeep740 = Key - KEY_UP;
 				}

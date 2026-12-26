@@ -241,10 +241,6 @@ void RADIO_Tune(uint8_t Vfo)
 
 void RADIO_StartRX(void)
 {
-	if (gScannerMode) {
-		gScanLastRxFreqOrChannel = WORKMODE(gSettings.CurrentVfo) ? gSettings.VfoChNo[gSettings.CurrentVfo]
-													  : gVfoInfo[gSettings.CurrentVfo].Frequency;
-	}
 	FM_Disable(FM_MODE_STANDBY);
 	BK4819_StartAudio();
 	if (!gFrequencyDetectMode) {
@@ -288,8 +284,8 @@ void RADIO_EndRX(void)
 			case 2:		// Time Operated
 				gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_GREEN);
 				break;
-			case 3:		// No resume
-				SETTINGS_SaveState();
+			case 3:		// No resume: only UP and DOWN go on
+				gScanParked = true;
 				break;
 		}
 	}

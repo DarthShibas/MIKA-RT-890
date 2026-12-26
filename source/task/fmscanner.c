@@ -24,31 +24,23 @@
 
 void Task_CheckScannerFM(void)
 {
-	if (gFM_Mode < FM_MODE_SCROLL_UP || !SCHEDULER_CheckTask(TASK_FM_SCANNER)) {
+	static uint8_t n;
+
+	if (gFM_Mode < FM_MODE_PLAY || !SCHEDULER_CheckTask(TASK_FM_SCANNER)) {
 		return;
 	}
 
 	SCHEDULER_ClearTask(TASK_FM_SCANNER);
 
+	if (gFM_Mode == FM_MODE_PLAY) {
+		if (!(++n & 7) && gScreenMode == SCREEN_MAIN && !gFmList) {
+			FM_DrawSignal();
+		}
+		return;
+	}
 	if (FM_CheckSignal()) {
 		FM_Play();
 		return;
 	}
-	if (gFM_Mode == FM_MODE_SCROLL_UP) {
-		gSettings.FmFrequency++;
-		if (gSettings.FmFrequency > 1080) {
-			gSettings.FmFrequency = 640;
-		}
-	} else {
-		gSettings.FmFrequency--;
-		if (gSettings.FmFrequency < 640) {
-			gSettings.FmFrequency = 1080;
-		}
-	}
-
-	FM_Tune(gSettings.FmFrequency);
-	FM_SetVolume(0);
-	SPEAKER_TurnOff(SPEAKER_OWNER_FM);
-	UI_DrawFMFrequency(gSettings.FmFrequency);
+	FM_SeekStep();
 }
-

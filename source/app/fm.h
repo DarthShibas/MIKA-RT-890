@@ -49,7 +49,11 @@ void FM_NextPreset(uint8_t Way);
 bool FM_TogglePreset(void);
 
 extern bool gFmList;	// memory mode
+void FM_DrawSignal(void);
 void FM_ToggleList(void);
+void FM_Seek(bool bUp);
+void FM_Step(bool bUp);
+void FM_SeekStep(void);
 void FM_DrawList(void);
 
 #endif

@@ -212,7 +212,8 @@ void THEME_Layout(uint8_t Layout)
 		}
 		return;
 	}
-	if (Layout == LAYOUT_FULL) {
+	if (Layout == LAYOUT_FULL) {	// the spectrum: its title stands on the status bar's colors
+		Ramp(gRowBack, 87, 96, pTheme->Status);
 		return;
 	}
 	Ramp(gRowBack, 0, 82, pPlain);

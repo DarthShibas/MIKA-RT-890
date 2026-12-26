@@ -548,22 +548,15 @@ void UI_DrawFMFrequency(uint16_t Frequency)
 	FONT_DrawBig(20, 26, gShortString, 5);
 	UI_DrawFMName();
 
-	// The dial: 64 to 108 MHz
-	for (i = 0; i < 45; i++) {
-		DISPLAY_Fill(13 + (i * 3), 13 + (i * 3), 5, i % 5 == 1 ? 17 : 11, THEME_Heat(12 + i, 58));
-	}
-	DISPLAY_Fill(12, 148, 18, 21, COLOR_BACKGROUND);
-	i = 12 + ((Frequency - 640) * 3) / 10;
-	DISPLAY_Fill(i, i + 2, 5, 21, COLOR_INK);
-	for (i = 12; i < 148; i++) {	// what the needle left behind between the ticks
-		const uint8_t Needle = 12 + ((Frequency - 640) * 3) / 10;
+	// The dial: 88 to 108 MHz
+	DISPLAY_Fill(12, 153, 5, 21, COLOR_BACKGROUND);
+	for (i = 0; i < 21; i++) {
+		const uint8_t X = 15 + (i * 20) / 3;
 
-		if ((i % 3) != 1 && (i < Needle || i > Needle + 2)) {
-			DISPLAY_Fill(i, i, 5, 17, COLOR_BACKGROUND);
-		} else if (i % 3 == 1 && (i < Needle || i > Needle + 2) && ((i - 13) / 3) % 5 != 1) {
-			DISPLAY_Fill(i, i, 12, 17, COLOR_BACKGROUND);
-		}
+		DISPLAY_Fill(X, X, 5, i % 5 == 2 ? 17 : 11, THEME_Heat(12 + (i * 2), 58));
 	}
+	i = 14 + ((Frequency - 875) * 2) / 3;
+	DISPLAY_Fill(i, i + 2, 5, 21, COLOR_INK);
 }
 
 void UI_DrawFM(void)

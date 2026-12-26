@@ -98,7 +98,7 @@ extern uint16_t gNoToneCounter;
 extern bool gFrequencyReverse;
 extern bool gManualScanDirection;
 extern bool gForceScan;
-extern uint32_t gScanLastRxFreqOrChannel;	// Last RX frequency or channel during scan
+extern bool gScanParked;	// scanning, and staying on the station it found
 extern uint8_t gSlot;
 extern char gString[32];
 extern char gBigString[40];

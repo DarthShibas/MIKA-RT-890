@@ -33,6 +33,8 @@ void Task_Scanner(void) {
 	if ((gRadioMode < (gExtendedSettings.ScanResume == 2 ? RADIO_MODE_TX : RADIO_MODE_RX) 	// Allows Task_Scanner in RX mode if ScanResume is set to Time Operated
 			&& gScannerMode
 			&& SCANNER_Countdown == 0
+			&& !gScanParked
+			&& KEY_CurrentKey == KEY_NONE	// it waits while a key is held
 			&& SCHEDULER_CheckTask(TASK_SCANNER)
 			)
 			|| gForceScan) {
@@ -41,6 +43,7 @@ void Task_Scanner(void) {
 		if (gRadioMode == RADIO_MODE_RX) {	// Scanner timeout
 			RADIO_EndRX();
 		}
+		gScanParked = false;
 		if (WORKMODE(gSettings.CurrentVfo)) {
 			if(!CHANNELS_NextChannelMr(gManualScanDirection ? KEY_DOWN : KEY_UP, true)) {
 				SETTINGS_SaveState();
