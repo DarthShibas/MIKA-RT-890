@@ -42,91 +42,92 @@
 #include "ui/theme.h"
 #include "ui/version.h"
 
-static const char Menu[][14] = {
-	"SQL Level     ",
-	"VFO Step      ",
-	"Modulation    ",
-	"Bandwidth     ",
-	"TX Power      ",
-	"Repeater Mode ",
-	"CTCSS/DCS     ",
-	"RX CTCSS/DCS  ",
-	"TX CTCSS/DCS  ",
-	"DCS Mute Code ",
-	"DCS Encrypt   ",
-	"Scrambler     ",
-	"CH Name       ",
-	"Save CH       ",
-	"Delete CH     ",
-	"Mic Gain      ",
-	"Dual Display  ",
-	"TX Priority   ",
-	"TX Tail Tone  ",
-	"Roger Beep    ",
-	"TOT           ",
-	"PTT Busy Lock ",
-	"VOX Level     ",
-	"VOX Delay     ",
-	"RX Save Mode  ",
-	"Scan Direction",
-	"Scan Delay    ",
-	"Scan Resume   ",
-	"Scan Blink    ",
-	"Squelch Mode  ",
-	"Squelch RSSI  ",
-	"Squelch Noise ",
-	"Squelch Glitch",
-	"DTMF Delay    ",
-	"DTMF Interval ",
-	"DTMF Mode     ",
-	"DTMF Select   ",
-	"DTMF Display  ",
-	"Personal ID   ",
-	"FM Standby    ",
-	"NOAA Monitor  ",
-	"Color Theme   ",
-	"Screen Timer  ",
-	"Key Lock Timer",
-	"Startup Logo  ",
-	"Startup Volt. ",
-	"Startup Tone  ",
-	"Startup Text  ",
-	"Voice Prompt  ",
-	"Key Beep      ",
-	"Side 1 Long   ",
-	"Side 1 Short  ",
-	"Side 2 Long   ",
-	"Side 2 Short  ",
-	"Key 0 Long    ",
-	"Key 1 Long    ",
-	"Key 2 Long    ",
-	"Key 3 Long    ",
-	"Key 4 Long    ",
-	"Key 5 Long    ",
-	"Key 6 Long    ",
-	"Key 7 Long    ",
-	"Key 8 Long    ",
-	"Key 9 Long    ",
-	"Key * Long    ",
-	"Key # Long    ",
-	"Key Menu Long ",
-	"Key Exit Long ",
-	"Reset Keys    ",
-	"Reset         ",
-	"Version       ",
-	"CH In List 1  ",
-	"CH In List 2  ",
-	"CH In List 3  ",
-	"CH In List 4  ",
-	"CH In List 5  ",
-	"CH In List 6  ",
-	"CH In List 7  ",
-	"CH In List 8  ",
-	"Scan List     ",
-	"List Name     ",
-	"Scan This CH  ",
-	"Standby Screen",
-};
+// In the order of the ids: the order and the names of all MIKA and KITSUNE radios. One text after the other, each ends with a 0
+static const char Menu[] =
+	"Squelch\0"
+	"Step\0"
+	"Power\0"
+	"Bandwidth\0"
+	"Mode\0"
+	"RX tone\0"
+	"TX tone\0"
+	"RX and TX tone\0"
+	"Repeater mode\0"
+	"Save channel\0"
+	"Channel name\0"
+	"Delete channel\0"
+	"In scan\0"
+	"Scan list\0"
+	"List name\0"
+	"Scan resumes\0"
+	"Scan delay\0"
+	"Scan direction\0"
+	"Scan blinks\0"
+	"Dual display\0"
+	"Weather alert\0"
+	"Busy lock\0"
+	"Quiet tail\0"
+	"TX time limit\0"
+	"VOX level\0"
+	"VOX ends after\0"
+	"Microphone\0"
+	"Roger beep\0"
+	"TX priority\0"
+	"Theme\0"
+	"Light\0"
+	"Standby screen\0"
+	"Key beep\0"
+	"Voice prompts\0"
+	"Battery saver\0"
+	"Keys lock\0"
+	"FM standby\0"
+	"Start picture\0"
+	"Start voltage\0"
+	"Start tone\0"
+	"Start text\0"
+	"Personal ID\0"
+	"DTMF delay\0"
+	"DTMF length\0"
+	"DTMF sent\0"
+	"DTMF number\0"
+	"DTMF heard\0"
+	"Squelch uses\0"
+	"Squelch signal\0"
+	"Squelch noise\0"
+	"Squelch glitch\0"
+	"Mute code\0"
+	"DCS encrypt\0"
+	"Scrambler\0"
+	"In list 1\0"
+	"In list 2\0"
+	"In list 3\0"
+	"In list 4\0"
+	"In list 5\0"
+	"In list 6\0"
+	"In list 7\0"
+	"In list 8\0"
+	"Hold side up\0"
+	"Side key up\0"
+	"Hold side low\0"
+	"Side key low\0"
+	"Hold 0\0"
+	"Hold 1\0"
+	"Hold 2\0"
+	"Hold 3\0"
+	"Hold 4\0"
+	"Hold 5\0"
+	"Hold 6\0"
+	"Hold 7\0"
+	"Hold 8\0"
+	"Hold 9\0"
+	"Hold *\0"
+	"Hold #\0"
+	"Hold MENU\0"
+	"Hold EXIT\0"
+	"Reset keys\0"
+	"Reset\0"
+	"About\0"
+	"";
 
 static const ChannelInfo_t EmptyChannel = {
 	.RX = { .Frequency = 0xFFFFFFFF, .Code = 0xFFF, .CodeType = 15, },
@@ -164,7 +165,7 @@ uint32_t gSettingGolay;
 
 uint8_t gMenuIndex;
 uint8_t gSettingIndex;
-uint8_t gSettingsCount = sizeof(Menu) / sizeof(Menu[0]);
+uint8_t gSettingsCount = MENU_COUNT;
 
 static void DrawMenu(uint8_t Index)
 {
@@ -178,7 +179,7 @@ static void DrawMenu(uint8_t Index)
 		Int2Ascii(Entry + 1, 2);
 		UI_DrawString(140, Y, gShortString, 2);
 		gColorForeground = COLOR_FOREGROUND;
-		UI_DrawString(24, Y, Menu[Entry], 14);
+		UI_DrawNth(24, Y, Menu, Entry, 14);
 	}
 }
 
@@ -200,7 +201,7 @@ static void EnableTextEditor(void)
 static void DrawSettingName(uint8_t Index)
 {
 	gColorForeground = COLOR_INK;
-	UI_DrawString(8, 74, Menu[Index], 14);
+	UI_DrawNth(8, 74, Menu, Index, 14);
 	gColorForeground = COLOR_YELLOW;
 	Int2Ascii((Index + 1), 2);
 	UI_DrawString(140, 74, gShortString, 2);
@@ -355,13 +356,15 @@ void MENU_SetMaxCssValues(void)
 	}
 }
 
-// A new channel outside the US amateur bands is receive only: like in the CPS its transmit frequency is one that is refused
+// A new channel outside the US amateur bands and GMRS is receive only: like in the CPS its transmit frequency is one that is refused
 static void SaveAsChannel(uint16_t Channel)
 {
 	ChannelInfo_t Info = gVfoState[gSettings.CurrentVfo];
 	const uint16_t MHz = Info.TX.Frequency / 100000;
+	const uint32_t InGmrs = Info.TX.Frequency % 500000;	// 462.55 to 462.725 and 467.55 to 467.725
 
-	if (!((MHz >= 144 && MHz < 148) || (MHz >= 222 && MHz < 225) || (MHz >= 420 && MHz < 450))) {
+	if (!((MHz >= 144 && MHz < 148) || (MHz >= 222 && MHz < 225) || (MHz >= 420 && MHz < 450)
+			|| ((MHz == 462 || MHz == 467) && InGmrs >= 255000 && InGmrs <= 272500))) {
 		Info.TX.Frequency = 1000000;
 	}
 	CHANNELS_SaveChannel(Channel, &Info);
@@ -757,7 +760,7 @@ void MENU_AcceptSetting(void)
 
 	case MENU_KEYS_RESET:
 		if (gSettingIndex == 1) {
-			SetDefaultKeyShortcuts(true);
+			SetDefaultKeyShortcuts();
 		}
 		break;
 	}

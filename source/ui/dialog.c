@@ -7,29 +7,30 @@
 #include "ui/dialog.h"
 #include "ui/gfx.h"
 #include "ui/helper.h"
+#include "ui/menu.h"
 
 void UI_DrawDialogText(UI_DialogText_t Text, bool bSet)
 {
 	// Title, what it is when set, what it is when not
-	static const char Texts[][3][15] = {
-		[DIALOG_AM_FIX]          = { "AM Fix",        "On",         "Off" },
-		[DIALOG_TX_PRIORITY]     = { "TX Priority",   "Busy",       "Edit" },
-		[DIALOG_VOX]             = { "VOX",           "On",         "Off" },
-		[DIALOG_TX_POWER]        = { "TX Power" },
-		[DIALOG_DUAL_STANDBY]    = { "Dual Standby",  "On",         "Off" },
-		[DIALOG_KEY_BEEP]        = { "Key Beep",      "On",         "Off" },
-		[DIALOG_TOGGLE_SCANLIST] = { "Scan List",     "CH Added",   "CH Removed" },
-		[DIALOG_PLEASE_CHARGE]   = { "Battery Low",   "Please Charge!" },
-		[DIALOG_NO_CH_AVAILABLE] = { "Memory",        "No Channels" },
-		[DIALOG_NO_TX]           = { "Can't Transmit", "Receive Only", "Band Is Off" },
-		[DIALOG_TIME_LIMIT]      = { "Time Limit",    "TX Stopped" },
-		[DIALOG_SCAN_EMPTY]      = { "Scan",          "No Channels" },
-		[DIALOG_ERASE]           = { "Erase All?",    "MENU = Yes" },
-		[DIALOG_FM_PRESET]       = { "FM Preset",     "Added",      "Removed" },
-		[DIALOG_TX_WAIT]         = { "Can't Transmit", "Channel Busy", "Battery Low" },
-	};
-	const char *pTitle = Texts[Text][0];
-	const char *pText = Text == DIALOG_TX_POWER ? UI_PowerNames[CHANNELS_GetPower(&gVfoState[gSettings.CurrentVfo])] : Texts[Text][bSet ? 1 : 2];
+	static const char Texts[] =	// in the order of UI_DialogText_t
+		"TX priority\0" "Busy\0" "Edit\0"
+		"VOX\0" "On\0" "Off\0"
+		"AM Fix\0" "On\0" "Off\0"
+		"Power\0" "\0" "\0"	// low, medium or high
+		"Dual watch\0" "On\0" "Off\0"
+		"Scan List\0" "CH Added\0" "CH Removed\0"
+		"Key beep\0" "On\0" "Off\0"
+		"Battery Low\0" "Please Charge!\0" "\0"
+		"Memory\0" "No Channels\0" "\0"
+		"Can't Transmit\0" "Receive Only\0" "Band Is Off\0"
+		"Can't Transmit\0" "Channel Busy\0" "Battery Low\0"
+		"Time Limit\0" "TX Stopped\0" "\0"
+		"Scan\0" "No Channels\0" "\0"
+		"Erase All?\0" "MENU = Yes\0" "\0"
+		"FM Preset\0" "Added\0" "Removed\0"
+		"";
+	const char *pTitle = UI_Nth(Texts, Text * 3);
+	const char *pText = Text == DIALOG_TX_POWER ? UI_PowerNames[CHANNELS_GetPower(&gVfoState[gSettings.CurrentVfo])] : UI_Nth(Texts, (Text * 3) + (bSet ? 1 : 2));
 
 	UI_DrawDialog();
 	gColorBackground = COLOR_PANEL;

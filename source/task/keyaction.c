@@ -14,6 +14,7 @@
  *     limitations under the License.
  */
 
+#include <string.h>
 #include "app/flashlight.h"
 	#include "app/fm.h"
 #include "app/lock.h"
@@ -47,29 +48,21 @@
 #include "ui/theme.h"
 #include "ui/vfo.h"
 
-void SetDefaultKeyShortcuts(uint8_t IncludeSideKeys) {
-	if (IncludeSideKeys) {
-		gSettings.Actions[0] = ACTION_FREQUENCY_DETECT;			//Side 1 long
-		gSettings.Actions[1] = ACTION_MONITOR;					//Side 1 short
-		gSettings.Actions[2] = ACTION_FLASHLIGHT;				//Side 2 long
-		gSettings.Actions[3] = ACTION_ROGER_BEEP;				//Side 2 short
-	}
+// The same on all MIKA and KITSUNE radios, as far as this one can do it
+void SetDefaultKeyShortcuts(void)
+{
+	static const uint8_t Side[4] = {	// upper one held and pressed, lower one held and pressed
+		ACTION_SPECTRUM, ACTION_TX_POWER, ACTION_MONITOR, ACTION_NOAA_CHANNEL,
+	};
+	static const uint8_t Held[14] = {	// 0 to 9, *, #, MENU, EXIT
+		ACTION_FM_RADIO, ACTION_SCAN, ACTION_AB, ACTION_VFO_MR, ACTION_FREQUENCY_DETECT, ACTION_NOAA_CHANNEL, ACTION_TX_POWER,
+		ACTION_VOX, ACTION_REPEATER_MODE, ACTION_NIGHT, ACTION_TX_FREQ, ACTION_LOCK, ACTION_DUAL_DISPLAY, ACTION_DTMF_DECODE,
+	};
 
-	gExtendedSettings.KeyShortcut[0] = ACTION_FM_RADIO;			//0 key long
-	gExtendedSettings.KeyShortcut[1] = ACTION_SCAN;				//1 key long
-	gExtendedSettings.KeyShortcut[2] = ACTION_AM_FIX;			//2 key long
-	gExtendedSettings.KeyShortcut[3] = ACTION_VOX;				//3 key long
-	gExtendedSettings.KeyShortcut[4] = ACTION_TX_POWER;			//4 key long
-	gExtendedSettings.KeyShortcut[5] = ACTION_SQ_LEVEL;			//5 key long
-	gExtendedSettings.KeyShortcut[6] = ACTION_DUAL_STANDBY;		//6 key long
-	gExtendedSettings.KeyShortcut[7] = ACTION_BACKLIGHT;		//7 key long
-	gExtendedSettings.KeyShortcut[8] = ACTION_FREQ_STEP;		//8 key long
-	gExtendedSettings.KeyShortcut[9] = ACTION_FM_STATIONS;		//9 key long
-	gExtendedSettings.KeyShortcut[10] = ACTION_TX_FREQ;			//* key long
-	gExtendedSettings.KeyShortcut[11] = ACTION_LOCK;			//# key long
-	gExtendedSettings.KeyShortcut[12] = ACTION_DTMF_DECODE;		//Menu key long
-	gExtendedSettings.KeyShortcut[13] = ACTION_DUAL_DISPLAY;	//Exit key long
-
+	memcpy(gSettings.Actions, Side, sizeof(Side));
+	memcpy(gExtendedSettings.KeyShortcut, Held, sizeof(Held));
+	gExtendedSettings.KeyPress[0] = ACTION_SCAN;
+	gExtendedSettings.KeyPress[1] = ACTION_VFO_MR;
 	SETTINGS_SaveGlobals();
 }
 
@@ -388,6 +381,14 @@ void KeypressAction(uint8_t Action) {
 				gVfoState[gSettings.CurrentVfo].bIsNarrow ^= 1;
 				UI_DrawVfo(gSettings.CurrentVfo);
 				CHANNELS_SaveVfo();
+				break;
+
+			case ACTION_AB:
+				MAIN_KeyHandler(KEY_EXIT);
+				break;
+
+			case ACTION_VFO_MR:
+				MAIN_KeyHandler(KEY_NONE);
 				break;
 		}
 	}

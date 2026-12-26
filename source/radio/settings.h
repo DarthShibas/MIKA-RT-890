@@ -158,7 +158,7 @@ typedef struct __attribute__((packed)) {
 	// 0x00
 	uint8_t ScanResume: 2;	// Carrier=1, Time=2, No=3
 	uint8_t AmFixEnabled: 1;
-	uint8_t Unused: 1;
+	uint8_t Shared: 1;	// since V3.0: the settings all MIKA and KITSUNE radios share were set once
 	uint8_t ScanBlink: 1;
 	uint8_t CurrentScanList: 3;
 	// 0x01 - 0x0E
@@ -181,7 +181,7 @@ typedef struct __attribute__((packed)) {
 	// 0x16: MIKA_MAGIC once MIKA has started with its own settings
 	uint16_t Magic;
 	uint8_t Standby;	// what stays when the backlight goes off: 0 nothing, 1 to 4 a dim screen
-	uint8_t Unused2[2];	// v2.7 and v2.8: the strength of low power
+	uint8_t KeyPress[2];	// what * and # do when pressed, since V3.0 (v2.7 and v2.8: the strength of low power)
 } gExtendedSettings_t;
 
 #define MIKA_MAGIC 0xA12B
@@ -193,7 +193,7 @@ typedef struct __attribute__((packed)) {
 #define ADDRESS_EXTENDED_OLD	0x3D5000	// up to V2.1
 #define ADDRESS_LISTS		0x3CA000	// MIKA_MAGIC, then:
 #define LISTS_NAMES		0x010		// 8 scan list names of 10 characters
-#define LISTS_FM		0x080		// 30 FM presets
+#define LISTS_FM		0x080		// 40 FM presets
 
 extern Calibration_t gCalibration;
 extern char gDeviceName[16];

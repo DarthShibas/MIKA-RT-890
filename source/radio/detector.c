@@ -235,10 +235,12 @@ static void DETECTOR_Loop(void)
 {
 	bool bCtdcScan;
 	bool bScan;
+	bool bLeave;	// EXIT
 	KEY_t Key;
 
 	bCtdcScan = false;
 	bScan = false;
+	bLeave = false;
 
 	while (1) {
 		DISPLAY_Fill(80, 159, 8, 40, COLOR_BACKGROUND);
@@ -273,6 +275,8 @@ static void DETECTOR_Loop(void)
 							UpdateBand(false);
 							bCtdcScan = false;
 						}
+					} else if (KEY_CurrentKey == KEY_EXIT) {
+						bLeave = true;
 					}
 				}
 				KEY_KeyCounter = 0;
@@ -280,9 +284,9 @@ static void DETECTOR_Loop(void)
 				Key = KEY_CurrentKey;
 			}
 			KEY_CurrentKey = Key;
-		} while ((!bScan || !BK4819_CheckSquelchLink()) && gpio_input_data_bit_read(GPIOB, BOARD_GPIOB_KEY_PTT));
+		} while ((!bScan || !BK4819_CheckSquelchLink()) && !bLeave && gpio_input_data_bit_read(GPIOB, BOARD_GPIOB_KEY_PTT));
 
-		if (!gpio_input_data_bit_read(GPIOB, BOARD_GPIOB_KEY_PTT)) {
+		if (bLeave || !gpio_input_data_bit_read(GPIOB, BOARD_GPIOB_KEY_PTT)) {
 			gPttPressed = true;
 			KEY_SideKeyLongPressed = false;
 			KEY_KeyCounter = 0;

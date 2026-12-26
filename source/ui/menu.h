@@ -33,6 +33,8 @@ void UI_DrawSettingArrow(uint8_t Selection);
 void UI_DrawDtmfInterval(uint8_t Interval);
 void UI_DrawDtmfDelay(uint8_t Delay);
 void UI_DrawActions(uint8_t Index);
+const char *UI_Nth(const char *pList, uint8_t Index);
+void UI_DrawNth(uint8_t X, uint8_t Y, const char *pList, uint8_t Index, uint8_t Length);
 void UI_DrawChannelName(uint16_t Channel);
 void UI_DrawMute(uint8_t Index, uint32_t Golay, bool bEnabled);
 void UI_DrawEncrypt(uint8_t Index);

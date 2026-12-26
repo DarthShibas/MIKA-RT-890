@@ -176,9 +176,9 @@ void FM_SetVolume(uint8_t NewVolume)
 	BK1080_WriteRegisters(0x05, Values, 2);
 }
 
-// Presets: up to 30, in the order of the list
+// Presets: up to 40, in the order of the list
 
-#define PRESETS		30
+#define PRESETS		40
 
 typedef struct __attribute__((packed)) {
 	uint16_t Frequency;	// 0.1 MHz, 0xFFFF for an empty line

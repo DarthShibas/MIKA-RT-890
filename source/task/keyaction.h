@@ -51,10 +51,12 @@ enum {
 	ACTION_MIC_GAIN,
 	ACTION_MODULATION,
 	ACTION_BANDWIDTH,
+	ACTION_AB,
+	ACTION_VFO_MR,
 	ACTIONS_COUNT,	// used to count the number of actions, keep this last
 };
 
-void SetDefaultKeyShortcuts(uint8_t IncludeSideKeys);
+void SetDefaultKeyShortcuts(void);
 void KeypressAction(uint8_t Action);
 
 #endif

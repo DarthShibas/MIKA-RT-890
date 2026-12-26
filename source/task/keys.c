@@ -86,7 +86,7 @@ static void VFO_AppendDigit(char Digit)
 	}
 }
 
-static void MAIN_KeyHandler(KEY_t Key)
+void MAIN_KeyHandler(KEY_t Key)
 {
 	uint8_t Vfo = 1;
 
@@ -251,11 +251,19 @@ static void MAIN_KeyHandler(KEY_t Key)
 	case KEY_STAR:
 		if (gFM_Mode == FM_MODE_PLAY) {
 			FM_Seek(true);
+		} else {
+			KeypressAction(gExtendedSettings.KeyPress[0]);
 		}
 		BEEP_Play(740, 3, 80);
 		break;
 
 	case KEY_HASH:
+		if (gFM_Mode == FM_MODE_OFF && gExtendedSettings.KeyPress[1] != ACTION_VFO_MR) {
+			KeypressAction(gExtendedSettings.KeyPress[1]);
+			break;
+		}
+		// fall through
+	case KEY_NONE:	// ACTION_VFO_MR, whatever key has it
 		if (gFM_Mode == FM_MODE_PLAY) {
 			BEEP_Play(740, 2, 100);
 			FM_ToggleList();
@@ -350,6 +358,11 @@ static void HandlerLong(KEY_t Key)
 	if (gSettings.bEnableDisplay && gEnableBlink) {
 		SCREEN_TurnOn();
 		BEEP_Play(740, 2, 100);
+		return;
+	}
+
+	if (gReceptionMode && Key <= KEY_9 && gExtendedSettings.KeyShortcut[Key] == ACTION_NOAA_CHANNEL) {
+		KeypressAction(ACTION_NOAA_CHANNEL);	// the key that opened the weather channels closes them
 		return;
 	}
 

@@ -28,6 +28,37 @@
 #include "ui/menu.h"
 #include "ui/theme.h"
 
+// The text number Index of a list, each ending with a 0
+const char *UI_Nth(const char *pList, uint8_t Index)
+{
+	while (Index) {
+		if (*pList++ == 0) {
+			Index--;
+		}
+	}
+
+	return pList;
+}
+
+// The same drawn, with spaces up to Length
+void UI_DrawNth(uint8_t X, uint8_t Y, const char *pList, uint8_t Index, uint8_t Length)
+{
+	char Text[16];
+
+	pList = UI_Nth(pList, Index);
+	for (Index = 0; Index < Length; Index++) {
+		Text[Index] = *pList ? *pList++ : ' ';
+	}
+	UI_DrawString(X, Y, Text, Length);
+}
+
+// The chosen one of Count and the next
+static void Options(const char *pList, uint8_t Index, uint8_t Count, uint8_t Length)
+{
+	UI_DrawNth(24, 48, pList, Index, Length);
+	UI_DrawNth(24, 24, pList, (Index + 1) % Count, Length);
+}
+
 void UI_DrawSettingOptionEx(const char *pString, uint8_t Length, uint8_t Index)
 {
 	UI_DrawString(24, 48 - (Index * 24), pString, Length);
@@ -40,28 +71,26 @@ void UI_DrawSettingOption(const char *pString, uint8_t Index)
 
 void UI_DrawSettingRoger(uint8_t Index)
 {
-	static const char Mode[4][7] = {
-		"Off    ",
-		"Roger 1",
-		"Roger 2",
-		"Send ID",
-	};
+	static const char Mode[] =
+		"Off\0"
+		"Roger 1\0"
+		"Roger 2\0"
+		"Send ID\0"
+		"";
 
-	UI_DrawSettingOptionEx(Mode[Index], 7, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 4], 7, 1);
+	Options(Mode, Index, 4, 7);
 }
 
 void UI_DrawDtmfMode(uint8_t Index)
 {
-	static const char Mode[4][16] = {
-		"Off             ",
-		"TX Start        ",
-		"TX End          ",
-		"TX Start - End  ",
-	};
+	static const char Mode[] =
+		"Off\0"
+		"TX Start\0"
+		"TX End\0"
+		"TX Start - End\0"
+		"";
 
-	UI_DrawSettingOption(Mode[Index], 0);
-	UI_DrawSettingOption(Mode[(Index + 1) % 4], 1);
+	Options(Mode, Index, 4, 16);
 }
 
 void UI_DrawDtmfSelect(uint8_t Index)
@@ -75,18 +104,7 @@ void UI_DrawDtmfSelect(uint8_t Index)
 
 void UI_DrawStandby(uint8_t Index)
 {
-	char Name[5];
-	uint8_t i;
-
-	for (i = 0; i < 2; i++) {
-		const uint8_t Level = (Index + i) % 5;
-
-		memcpy(Name, Level ? "Dim  " : "Off  ", 5);
-		if (Level) {
-			Name[4] = '0' + Level;
-		}
-		UI_DrawSettingOptionEx(Name, 5, i);
-	}
+	Options("Black\0" "Darkest\0" "Very dim\0" "Dim\0" "Less dim\0", Index, 5, 8);
 }
 
 void UI_DrawTheme(uint8_t Index)
@@ -165,44 +183,45 @@ void UI_DrawDtmfDelay(uint8_t Delay)
 
 void UI_DrawActions(uint8_t Index)
 {
-	static const char Actions[][12] = {
-		"None        ",
-		"Monitor     ",
-		"Freq Detect ",
-		"Repeat Mode ",
-		"FM Stations ",
-		"Local Alarm ",
-		"Remote Alarm",
-		"NOAA        ",
-		"Send Tone   ",
-		"Roger Beep  ",
-		"FM Radio    ",
-		"Freq Scanner",
-		"Flashlight  ",
-		"AM Fix      ",
-		"VOX         ",
-		"TX Power    ",
-		"SQ Level    ",
-		"Dual Standby",
-		"Backlight   ",
-		"Freq Step   ",
-		"Key Beep    ",
-		"Toggle SList",
-		"DTMF Decode ",
-		"Dual Display",
-		"TX Frequency",
-		"Lock        ",
-		"Spectrum    ",
-		"Next Theme  ",
-		"AGC Mode    ",
-		"Night Mode  ",
-		"Mic Gain    ",
-		"Modulation  ",
-		"Bandwidth   ",
-	};
+	static const char Actions[] =
+		"Nothing\0"
+		"Monitor\0"
+		"Copy freq\0"
+		"Repeater\0"
+		"FM Stations\0"
+		"Local Alarm\0"
+		"Remote Alarm\0"
+		"Weather\0"
+		"Send Tone\0"
+		"Roger Beep\0"
+		"FM radio\0"
+		"Scan\0"
+		"Flashlight\0"
+		"AM Fix\0"
+		"VOX\0"
+		"Power\0"
+		"Squelch\0"
+		"Dual watch\0"
+		"Backlight\0"
+		"Freq Step\0"
+		"Key Beep\0"
+		"Toggle SList\0"
+		"DTMF code\0"
+		"Dual Display\0"
+		"TX frequency\0"
+		"Lock keys\0"
+		"Spectrum\0"
+		"Next theme\0"
+		"AGC Mode\0"
+		"Night Mode\0"
+		"Mic Gain\0"
+		"Modulation\0"
+		"Bandwidth\0"
+		"Switch A/B\0"
+		"Channels/VFO\0"
+		"";
 
-	UI_DrawSettingOptionEx(Actions[Index], 12, 0);
-	UI_DrawSettingOptionEx(Actions[(Index + 1) % ACTIONS_COUNT], 12, 1);
+	Options(Actions, Index, ACTIONS_COUNT, 12);
 }
 
 void UI_DrawChannelName(uint16_t Channel)
@@ -250,13 +269,13 @@ void UI_DrawChannelName(uint16_t Channel)
 
 void UI_DrawMute(uint8_t Index, uint32_t Golay, bool bEnabled)
 {
-	static const char Mode[3][6] = {
-		"Off   ",
-		"23bits",
-		"24bits",
-	};
+	static const char Mode[] =
+		"Off\0"
+		"23bits\0"
+		"24bits\0"
+		"";
 
-	UI_DrawSettingOptionEx(Mode[Index], 6, 0);
+	UI_DrawNth(24, 48, Mode, Index, 6);
 
 	if (bEnabled) {
 		Int2Ascii(Golay, 8);
@@ -266,15 +285,14 @@ void UI_DrawMute(uint8_t Index, uint32_t Golay, bool bEnabled)
 
 void UI_DrawEncrypt(uint8_t Index)
 {
-	static const char Mode[4][9] = {
-		"Off      ",
-		"Encrypt 1",
-		"Encrypt 2",
-		"Encrypt 3",
-	};
+	static const char Mode[] =
+		"Off\0"
+		"Encrypt 1\0"
+		"Encrypt 2\0"
+		"Encrypt 3\0"
+		"";
 
-	UI_DrawSettingOptionEx(Mode[Index], 9, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 4], 9, 1);
+	Options(Mode, Index, 4, 9);
 }
 
 void UI_DrawScrambler(uint8_t Index)
@@ -318,68 +336,44 @@ void UI_DrawTxPriority(void)
 
 void UI_DrawFrequencyStep(uint8_t Index)
 {
-	static const char Mode[15][5] = {
-			"0.25K",
-			"1.25K",
-			"2.5K ",
-			"5K   ",
-			"6.25K",
-			"10K  ",
-			"12.5K",
-			"20K  ",
-			"25K  ",
-			"50K  ",
-			"100K ",
-			"500K ",
-			"1M   ",
-			"5M   ",
-			"0.01K",
-	};
+	static const char Mode[] =
+		"0.25K\0"
+		"1.25K\0"
+		"2.5K\0"
+		"5K\0"
+		"6.25K\0"
+		"10K\0"
+		"12.5K\0"
+		"20K\0"
+		"25K\0"
+		"50K\0"
+		"100K\0"
+		"500K\0"
+		"1M\0"
+		"5M\0"
+		"0.01K\0"
+		"";
 
-	UI_DrawSettingOptionEx(Mode[Index], 5, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 15], 5, 1);
+	Options(Mode, Index, 15, 5);
 }
 
+// Off, 5, 10, 15, 30 and so on up to 600 seconds
 void UI_DrawTimer(uint8_t Index)
 {
-	uint16_t Timer;
+	uint8_t i;
 
-	switch (Index) {
-	case 0:
-		UI_DrawSettingOptionEx("Off ", 4, 0);
-		UI_DrawSettingOptionEx("5   ", 4, 1);
-		break;
+	for (i = 0; i < 2; i++) {
+		const uint8_t Now = (Index + i) % 43;
+		const uint16_t Seconds = TIMER_Calculate(Now);
 
-	case 1:
-		UI_DrawSettingOptionEx("5   ", 4, 0);
-		UI_DrawSettingOptionEx("10  ", 4, 1);
-		break;
+		memcpy(gShortString, Now ? "     " : "Off  ", 5);
+		if (Now) {
+			const uint8_t Digits = 1 + (Seconds > 9) + (Seconds > 99);
 
-	case 2:
-		UI_DrawSettingOptionEx("10  ", 4, 0);
-		UI_DrawSettingOptionEx("15  ", 4, 1);
-		break;
-
-	case 42:
-		UI_DrawSettingOptionEx("600 ", 4, 0);
-		UI_DrawSettingOptionEx("Off ", 4, 1);
-		break;
-
-	default:
-
-		Timer = (Index - 2) * 15;
-		gShortString[2] = ' ';
-		gShortString[3] = ' ';
-		Int2Ascii(Timer, (Timer > 100) ? 3 : 2);
-		UI_DrawSettingOptionEx(gShortString, 4, 0);
-
-		Timer = (Index - 1) * 15;
-		gShortString[2] = ' ';
-		gShortString[3] = ' ';
-		Int2Ascii(Timer, (Timer > 100) ? 3 : 2);
-		UI_DrawSettingOptionEx(gShortString, 4, 1);
-
-		break;
+			Int2Ascii(Seconds, Digits);
+			gShortString[Digits + 1] = 's';
+		}
+		UI_DrawSettingOptionEx(gShortString, 5, i);
 	}
 }
 
@@ -407,48 +401,42 @@ void UI_DrawDeviceName(const char *pName)
 
 void UI_DrawSettingRepeaterMode(uint8_t Index)
 {
-	static const char Mode[3][13] = {
-		"Off          ",
-		"Talkaround   ",
-		"Freq Reversal",
-	};
+	static const char Mode[] =
+		"Off\0"
+		"Talkaround\0"
+		"Reverse\0"
+		"";
 
-	UI_DrawSettingOptionEx(Mode[Index], 13, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 3], 13, 1);
+	Options(Mode, Index, 3, 13);
 }
 
 void UI_DrawSettingTxPower(uint8_t Index)
 {
-	static const char Mode[3][7] = { "High  ", "Medium", "Low   " };
-
-	UI_DrawSettingOptionEx(Mode[Index], 6, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 3], 6, 1);
+	Options("High\0" "Medium\0" "Low\0", Index, 3, 6);
 }
 
 void UI_DrawSettingSquelchMode(uint8_t Index)
 {
-	static const char Mode[4][9] = {
-		"R        ",
-		"R + N    ",
-		"R + G    ",
-		"R + N + G",
-	};
+	static const char Mode[] =
+		"R\0"
+		"R + N\0"
+		"R + G\0"
+		"R + N + G\0"
+		"";
 
-	UI_DrawSettingOptionEx(Mode[Index], 9, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 4], 9, 1);
+	Options(Mode, Index, 4, 9);
 }
 
 void UI_DrawSettingModulation(uint8_t Index)
 {
-	static const char Mode[4][3] = {
-		"FM ",
-		"AM ",
-		"LSB",
-		"USB",
-	};
+	static const char Mode[] =
+		"FM\0"
+		"AM\0"
+		"LSB\0"
+		"USB\0"
+		"";
 
-	UI_DrawSettingOptionEx(Mode[Index], 3, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 4], 3, 1);
+	Options(Mode, Index, 4, 3);
 }
 
 void UI_DrawSettingBandwidth(void)
@@ -459,26 +447,24 @@ void UI_DrawSettingBandwidth(void)
 
 void UI_DrawSettingBusyLock(uint8_t Index)
 {
-	static const char Mode[3][7] = {
-		"Off    ",
-		"Carrier",
-		"CTC/DCS",
-	};
+	static const char Mode[] =
+		"Off\0"
+		"Carrier\0"
+		"CTC/DCS\0"
+		"";
 
-	UI_DrawSettingOptionEx(Mode[Index], 7, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 3], 7, 1);
+	Options(Mode, Index, 3, 7);
 }
 
 void UI_DrawSettingScanResume(uint8_t Index)
 {
-	static const char Mode[3][16] = {
-			"Carrier Operated",	// 1
-			"Time Operated   ",	// 2
-			"No Resume       ",	// 3
-	};
+	static const char Mode[] =
+		"After the signal\0"
+		"After 5 s\0"
+		"Stays on it\0"
+		"";
 	// Values start at 1 instead of 0 for this setting
-	UI_DrawSettingOption(Mode[Index], 0);
-	UI_DrawSettingOption(Mode[(Index + 1) % 3], 1);
+	Options(Mode, Index, 3, 16);
 }
 
 void UI_DrawSettingScanlist(uint8_t Index)
@@ -497,14 +483,13 @@ void UI_DrawSettingScanlist(uint8_t Index)
 
 void UI_DrawSettingReset(uint8_t Index)
 {
-	static const char Mode[3][12] = {
-		"No          ",
-		"Settings    ",
-		"Entire Radio",
-	};
+	static const char Mode[] =
+		"No\0"
+		"Settings\0"
+		"Entire Radio\0"
+		"";
 
-	UI_DrawSettingOptionEx(Mode[Index], 12, 0);
-	UI_DrawSettingOptionEx(Mode[(Index + 1) % 3], 12, 1);
+	Options(Mode, Index, 3, 12);
 }
 
 void UI_DrawSettingNumList(uint8_t Index, uint8_t Max)

@@ -17,9 +17,12 @@
 #ifndef TASK_KEYS_H
 #define TASK_KEYS_H
 
+#include "driver/key.h"
+
 extern bool bBeep740;
 
 void Task_CheckKeyPad(void);
+void MAIN_KeyHandler(KEY_t Key);
 
 #endif
 

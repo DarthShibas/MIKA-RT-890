@@ -76,48 +76,55 @@ void SETTINGS_LoadCalibration(void)
 	}
 }
 
+// Once, with V3.0: the buttons and settings all MIKA and KITSUNE radios share. The squelch, the theme, the lists and the VFOs stay
+static void ShareSettings(void)
+{
+	gExtendedSettings.Shared = 1;
+	gExtendedSettings.ScanResume = 1;
+	gExtendedSettings.MicGainLevel = 19;
+	gExtendedSettings.Standby = 2;
+	gSettings.TimeoutTimer = 14;	// 3 minutes
+	gSettings.DisplayTimer = 4;	// 30 seconds
+	gSettings.LockTimer = 0;
+	gSettings.KeyBeep = 1;
+	gSettings.VoicePrompt = 0;
+	gSettings.RogerBeep = 0;
+	gSettings.TailTone = 1;
+	gSettings.SaveMode = 1;
+	gSettings.NoaaAlarm = 0;
+	gSettings.RepeaterMode = 0;
+	gSettings.DualDisplay = 1;
+	gSettings.DualStandby = 1;
+	gSettings.Lock = 0;
+	gSettings.Vox = 0;
+	SetDefaultKeyShortcuts();	// saves everything
+}
+
 // The first start of MIKA: nothing that another firmware left behind decides how it works.
 // Channels, VFO frequencies, contacts, band permissions and calibration stay
 static void FirstStart(void)
 {
 	memset(&gExtendedSettings, 0, sizeof(gExtendedSettings));
-	gExtendedSettings.ScanResume = 1;
 	gExtendedSettings.ScanAll = 1;
 	gExtendedSettings.AmFixEnabled = 1;
-	gExtendedSettings.MicGainLevel = 19;
 	gExtendedSettings.SqRSSIBase = 0x5E;
 	gExtendedSettings.SqNoiseBase = 0x44;
 	gExtendedSettings.SqGlitchBase = 0x11;
 	gExtendedSettings.SqMode = 3;
 	gExtendedSettings.ScanDelay = 35;
-	gExtendedSettings.Theme = THEME_DEFAULT;
-	gExtendedSettings.Standby = 2;
 	gExtendedSettings.Magic = MIKA_MAGIC;
 
 	if (gSettings.Squelch == 0) {
 		gSettings.Squelch = 3;
 	}
-	if (gSettings.TimeoutTimer == 0) {
-		gSettings.TimeoutTimer = 14;	// 3 minutes
-	}
-	gSettings.KeyBeep = 1;
-	gSettings.VoicePrompt = 0;
 	gSettings.StartupRingTone = 1;
 	gSettings.DisplayLogo = 1;
 	gSettings.DisplayLabel = 1;
 	gSettings.DisplayVoltage = 1;
-	gSettings.RogerBeep = 0;
 	gSettings.TxPriority = 0;
-	gSettings.DualDisplay = 1;
-	gSettings.NoaaAlarm = 0;
-	gSettings.RepeaterMode = 0;
-	gSettings.DualStandby = 1;
-	gSettings.Lock = 0;
-	gSettings.Vox = 0;
 	gSettings.Unused6 = 0;
 	gSettings.Unused7 = 0;
 	gSettings._0x3C = 0;
-	SetDefaultKeyShortcuts(true);	// saves everything
 }
 
 static uint8_t Within(uint8_t Value, uint8_t Max, uint8_t Otherwise)
@@ -186,9 +193,11 @@ void SETTINGS_LoadSettings(void)
 			};
 
 			gExtendedSettings.Theme = gExtendedSettings.Theme < 9 ? NewTheme[gExtendedSettings.Theme] : THEME_DEFAULT;
-			gExtendedSettings.Standby = 2;
-			SETTINGS_SaveGlobals();
+			gExtendedSettings.Shared = 0;
 		}
+	}
+	if (!gExtendedSettings.Shared) {
+		ShareSettings();
 	}
 	Tidy();
 
