@@ -248,7 +248,7 @@ void UI_DrawVoltage(uint8_t Vfo)
 
 void UI_DrawVfoFrame(uint8_t Vfo)
 {
-	const uint8_t Y = 43 - (Vfo * 41);
+	const uint8_t Y = 44 - (Vfo * 42);
 
 	// Around the bar only, so that it doesn't flicker
 	DISPLAY_Clear(99, 129, Y, Y + 7);
@@ -275,7 +275,7 @@ void UI_DrawModulation(uint8_t Vfo)
 	};
 	const uint8_t Mode = gVfoState[Vfo].gModulationType & 3;
 
-	THEME_Chip(2, 43 - (Vfo * 41), Modes[Mode].Name, 3, Modes[Mode].Color);
+	THEME_Chip(2, Vfo, Modes[Mode].Name, 3, Modes[Mode].Color);
 }
 
 void UI_DrawFrequency(uint32_t Frequency, uint8_t Vfo, uint16_t Color)
@@ -359,7 +359,7 @@ void UI_DrawTxPower(uint8_t Vfo)
 	static const uint16_t Color[3] = { COLOR_RGB(4, 32, 6), COLOR_RGB(2, 26, 24), COLOR_RGB(28, 14, 2) };
 	const uint8_t Power = CHANNELS_GetPower(&gVfoState[Vfo]);
 
-	THEME_Chip(135, 43 - (Vfo * 41), &"L\0M\0H"[Power * 2], 1, Color[Power]);
+	THEME_Chip(135, Vfo, &"L\0M\0H"[Power * 2], 1, Color[Power]);
 }
 
 void ConvertRssiToDbm(uint16_t Rssi) {
@@ -432,7 +432,7 @@ void ConvertRssiToSmeter(uint16_t Rssi)
 
 void UI_DrawRxDBM(uint8_t Vfo, bool Clear)
 {
-	uint8_t Y = 43 - (Vfo * 41);
+	uint8_t Y = 44 - (Vfo * 42);
 
 	gColorForeground = COLOR_FOREGROUND;
 
@@ -521,12 +521,12 @@ static void UI_DrawFMName(void)
 		if (gShortString[3] == '0') {
 			gShortString[3] = gShortString[4];
 			gShortString[4] = ' ';
-			UI_DrawString(124, 81, gShortString, 4);
+			UI_DrawString(124, 82, gShortString, 4);
 		} else {
-			UI_DrawString(116, 81, gShortString, 5);
+			UI_DrawString(116, 82, gShortString, 5);
 		}
 	}
-	DISPLAY_Clear(20, 139, 18, 33);
+	DISPLAY_Clear(12, 153, 4, 33);	// with the dial
 	if (FM_GetPresetName(Name)) {
 		for (Size = 0; Size < 10 && Name[Size] >= ' ' && Name[Size] <= '~'; Size++) {
 		}
@@ -534,7 +534,7 @@ static void UI_DrawFMName(void)
 			Size--;
 		}
 		gColorForeground = COLOR_YELLOW;
-		UI_DrawString(80 - (Size * 4), 33, Name, Size);
+		UI_DrawString(80 - (Size * 4), 34, Name, Size);
 	}
 }
 
@@ -558,14 +558,13 @@ void UI_DrawFMFrequency(uint16_t Frequency)
 	UI_DrawFMName();
 
 	// The dial: 88 to 108 MHz
-	DISPLAY_Clear(12, 153, 5, 17);
 	for (i = 0; i < 21; i++) {
 		const uint8_t X = 15 + (i * 20) / 3;
 
-		DISPLAY_Fill(X, X, 5, i % 5 == 2 ? 14 : 10, THEME_Heat(12 + (i * 2), 58));
+		DISPLAY_Fill(X, X, 4, i % 5 == 2 ? 12 : 8, THEME_Heat(12 + (i * 2), 58));
 	}
 	i = 14 + ((Frequency - 875) * 2) / 3;
-	DISPLAY_Fill(i, i + 2, 5, 17, COLOR_INK);
+	DISPLAY_Fill(i, i + 2, 4, 14, COLOR_INK);
 }
 
 void UI_DrawFM(void)
@@ -573,7 +572,7 @@ void UI_DrawFM(void)
 	THEME_Layout(LAYOUT_PLAIN);
 	DISPLAY_Clear(0, 159, 0, 83);
 	gColorForeground = gTitle;
-	UI_DrawString(8, 81, "FM Radio", 8);
+	UI_DrawString(8, 82, "FM Radio", 8);
 	gColorForeground = gAccent;
 	UI_DrawString(112, 49, "MHz", 3);
 }
@@ -595,7 +594,7 @@ void UI_DrawDialog(void)
 
 void UI_DrawBar(uint8_t Level, uint8_t Vfo)
 {
-	const uint8_t Y = 43 - (Vfo * 41);
+	const uint8_t Y = 44 - (Vfo * 42);
 	const uint16_t Off = THEME_Mix(gRowBack[Y], COLOR_INK, 1, 5);
 	uint8_t i;
 
@@ -733,11 +732,7 @@ void UI_DrawChannelNumber(const char *pString)
 void UI_DrawBand(void)
 {
 	gColorForeground = COLOR_RED;
-	if (gSettings.bUseVHF) {
-		UI_DrawString(80, 72, "VHF      ", 9);
-	} else {
-		UI_DrawString(80, 72, "UHF      ", 9);
-	}
+	UI_DrawString(80, 72, gSettings.bUseVHF ? "VHF      " : "UHF      ", 9);
 }
 
 void UI_DrawScanFrequency(uint32_t Frequency)
@@ -799,12 +794,8 @@ void UI_DrawMuteInfo(bool bIs24Bit, uint32_t Golay)
 {
 	gColorForeground = COLOR_RED;
 	Int2Ascii(Golay, 8);
-	if (bIs24Bit) {
-		UI_DrawString(80, 40, "24bits", 6);
-	} else {
-		UI_DrawString(80, 40, "23bits", 6);
-	}
 	UI_DrawString(80, 24, gShortString, 8);
+	UI_DrawString(80, 40, bIs24Bit ? "24bits" : "23bits", 6);
 }
 
 void UI_DrawNone(void)
@@ -853,6 +844,6 @@ void UI_DrawScanLists(uint8_t Vfo)
 		} else if (c >= 'a') {
 			c -= 32;
 		}
-		UI_DrawSmallCharacter(20 + (i * 6), Vfo ? 2 : 43, c);
+		UI_DrawSmallCharacter(20 + (i * 6), 44 - (Vfo * 42), c);
 	}
 }

@@ -2,6 +2,13 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.9
+
+- **FM radio:** the name of a station is whole again. The dial covered the bottom of letters like g and y, and its needle touched them
+- **Main screen:** the line under side A goes all the way across. The FM, L/M/H and W/N marks stood on it
+- Tried on a real radio with v3.8: no transmitting on 162.55 MHz, tone squelch, and channels written by KITSUNE CPS stay
+- The two changes were tried in an emulator only
+
 ## v3.8
 
 - **Low on 70 cm is even all over the band.** The step to a stronger level lies at 444.5 MHz now instead of 443. Measured on one radio with v3.7:

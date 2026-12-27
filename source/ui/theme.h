@@ -49,6 +49,6 @@ bool THEME_Card(uint8_t Vfo);
 uint16_t THEME_Mix(uint16_t A, uint16_t B, uint8_t Part, uint8_t Whole);
 uint16_t THEME_Heat(uint8_t Level, uint8_t Full);	// blue - green - yellow - red
 uint16_t THEME_Meter(uint8_t Level, uint8_t Full);	// green - yellow - red
-void THEME_Chip(uint8_t X, uint8_t Y, const char *pString, uint8_t Size, uint16_t Color);
+void THEME_Chip(uint8_t X, uint8_t Vfo, const char *pString, uint8_t Size, uint16_t Color);
 
 #endif

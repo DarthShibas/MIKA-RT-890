@@ -50,9 +50,9 @@ static void DrawCard(uint8_t Vfo)
 	UI_DrawModulation(Vfo);
 	UI_DrawTxPower(Vfo);
 	if (gVfoState[Vfo].bIsNarrow) {
-		THEME_Chip(149, 43 - (Vfo * 41), "N", 1, COLOR_RGB(17, 10, 26));
+		THEME_Chip(149, Vfo, "N", 1, COLOR_RGB(17, 10, 26));
 	} else {
-		THEME_Chip(149, 43 - (Vfo * 41), "W", 1, COLOR_RGB(2, 28, 22));
+		THEME_Chip(149, Vfo, "W", 1, COLOR_RGB(2, 28, 22));
 	}
 	gColorForeground = COLOR_FOREGROUND;
 }

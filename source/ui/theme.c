@@ -295,8 +295,10 @@ uint16_t THEME_Heat(uint8_t Level, uint8_t Full)
 	return THEME_Mix(Stops[Position / Full], Stops[Position / Full + 1], Position % Full, Full);
 }
 
-void THEME_Chip(uint8_t X, uint8_t Y, const char *pString, uint8_t Size, uint16_t Color)
+void THEME_Chip(uint8_t X, uint8_t Vfo, const char *pString, uint8_t Size, uint16_t Color)
 {
+	const uint8_t Y = 44 - (Vfo * 42);	// just above the line at the bottom of the card
+
 	if (gDimmed) {
 		Color = 0;
 	}
