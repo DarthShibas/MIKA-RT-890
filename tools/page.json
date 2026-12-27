@@ -1,0 +1,21 @@
+{
+ "version": [
+  "source/ui/version.h",
+  "MIKA_VERSION \"V([\\d.]+)\""
+ ],
+ "firmware": "firmware/MIKA_v{v}_RT-890.bin",
+ "changelog": "v{v}",
+ "headings": [
+  "Highlights",
+  "New in v{v}",
+  "Install",
+  "Buttons and settings",
+  "Transmit power",
+  "When it transmits",
+  "What it can't do",
+  "Build",
+  "The other radios",
+  "License"
+ ],
+ "pictures": "3.1"
+}
