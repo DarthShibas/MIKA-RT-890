@@ -2,6 +2,13 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.5
+
+- **FM screen repaired:** the big frequency covered the bottom of the words "FM Radio" and of the station's number. Everything has its own place now
+- **No flicker while scanning:** the line with the scan list, like SCAN: ALL, was wiped and written again at every channel. It stands still now, and
+  so do the small FM, L/M/H and W/N marks beside it
+- Tried in an emulator, not on a real radio yet
+
 ## v3.4
 
 - **The FM station list is on the FM screen now**, as on the other radios, instead of a page of its own. `#` goes from the frequency to the list and

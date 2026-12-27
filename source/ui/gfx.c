@@ -40,6 +40,11 @@ void DISPLAY_Fill(uint8_t X0, uint8_t X1, uint8_t Y0, uint8_t Y1, uint16_t Color
 	}
 }
 
+void __attribute__((noinline)) DISPLAY_Clear(uint8_t X0, uint8_t X1, uint8_t Y0, uint8_t Y1)
+{
+	DISPLAY_Fill(X0, X1, Y0, Y1, COLOR_BACKGROUND);
+}
+
 void DISPLAY_DrawRectangle0(uint8_t X, uint8_t Y, uint8_t W, uint8_t H, uint16_t Color)
 {
 	DISPLAY_Fill(X, X + W - 1, Y, Y + H - 1, Color);

@@ -142,8 +142,8 @@ void UI_DrawSmallCharacter(uint8_t X, uint8_t Y, char Digit)
 	if (Digit >= '-' && Digit <= '[') {
 		Base = (Digit - '-') + 1;
 	}
-	for (i = 0; i < 5; i++) {
-		uint8_t Pixel = FontSmall[Base][i];
+	for (i = 0; i < 6; i++) {	// with the gap to the next one
+		uint8_t Pixel = i < 5 ? FontSmall[Base][i] : 0;
 		uint8_t j;
 
 		ST7735S_SetPosition(X + i, Y);
@@ -260,7 +260,9 @@ void UI_DrawVfoFrame(uint8_t Vfo)
 {
 	const uint8_t Y = 43 - (Vfo * 41);
 
-	DISPLAY_Fill(20, 129, Y, Y + 6, COLOR_BACKGROUND);
+	// Around the bar only, so that it doesn't flicker
+	DISPLAY_Clear(99, 129, Y, Y + 7);
+	DISPLAY_Clear(24, 98, Y + 6, Y + 7);
 	UI_DrawBar(0, Vfo);
 }
 
@@ -516,7 +518,7 @@ static void UI_DrawFMName(void)
 	char Name[10];
 	uint8_t Size;
 
-	DISPLAY_Fill(100, 158, 66, 81, COLOR_BACKGROUND);
+	DISPLAY_Clear(100, 158, 66, 81);
 	if (gFmList) {
 		const uint8_t Place = FM_GetPlace(&Size);
 
@@ -529,12 +531,12 @@ static void UI_DrawFMName(void)
 		if (gShortString[3] == '0') {
 			gShortString[3] = gShortString[4];
 			gShortString[4] = ' ';
-			UI_DrawString(124, 80, gShortString, 4);
+			UI_DrawString(124, 81, gShortString, 4);
 		} else {
-			UI_DrawString(116, 80, gShortString, 5);
+			UI_DrawString(116, 81, gShortString, 5);
 		}
 	}
-	DISPLAY_Fill(20, 139, 22, 37, COLOR_BACKGROUND);
+	DISPLAY_Clear(20, 139, 18, 33);
 	if (FM_GetPresetName(Name)) {
 		for (Size = 0; Size < 10 && Name[Size] >= ' ' && Name[Size] <= '~'; Size++) {
 		}
@@ -542,7 +544,7 @@ static void UI_DrawFMName(void)
 			Size--;
 		}
 		gColorForeground = COLOR_YELLOW;
-		UI_DrawString(80 - (Size * 4), 37, Name, Size);
+		UI_DrawString(80 - (Size * 4), 33, Name, Size);
 	}
 }
 
@@ -562,28 +564,28 @@ void UI_DrawFMFrequency(uint16_t Frequency)
 
 	UI_FormatFM(Frequency);
 	gColorForeground = COLOR_INK;
-	FONT_DrawBig(20, 38, gShortString, 5);
+	FONT_DrawBig(20, 34, gShortString, 5);
 	UI_DrawFMName();
 
 	// The dial: 88 to 108 MHz
-	DISPLAY_Fill(12, 153, 5, 21, COLOR_BACKGROUND);
+	DISPLAY_Clear(12, 153, 5, 17);
 	for (i = 0; i < 21; i++) {
 		const uint8_t X = 15 + (i * 20) / 3;
 
-		DISPLAY_Fill(X, X, 5, i % 5 == 2 ? 17 : 11, THEME_Heat(12 + (i * 2), 58));
+		DISPLAY_Fill(X, X, 5, i % 5 == 2 ? 14 : 10, THEME_Heat(12 + (i * 2), 58));
 	}
 	i = 14 + ((Frequency - 875) * 2) / 3;
-	DISPLAY_Fill(i, i + 2, 5, 21, COLOR_INK);
+	DISPLAY_Fill(i, i + 2, 5, 17, COLOR_INK);
 }
 
 void UI_DrawFM(void)
 {
 	THEME_Layout(LAYOUT_PLAIN);
-	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 0, 83);
 	gColorForeground = gTitle;
-	UI_DrawString(8, 80, "FM Radio", 8);
+	UI_DrawString(8, 81, "FM Radio", 8);
 	gColorForeground = gAccent;
-	UI_DrawString(112, 52, "MHz", 3);
+	UI_DrawString(112, 49, "MHz", 3);
 }
 
 
@@ -610,6 +612,7 @@ void UI_DrawBar(uint8_t Level, uint8_t Vfo)
 	Level = (Level * 19U) / 100;
 	for (i = 0; i < 19; i++) {
 		DISPLAY_Fill(24 + (i * 4), 26 + (i * 4), Y, Y + 5, i < Level ? THEME_Meter(i, 19) : Off);
+		DISPLAY_Clear(27 + (i * 4), 27 + (i * 4), Y, Y + 5);
 	}
 }
 
@@ -634,7 +637,7 @@ void UI_DrawSomething(void)
 void UI_DrawLink(bool bUpdate)
 {
 	THEME_Layout(LAYOUT_BOOT);
-	DISPLAY_Fill(0, 159, 0, 96, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 0, 96);
 	gColorForeground = gAccent;
 	UI_DrawString(bUpdate ? 20 : 52, 66, bUpdate ? "FIRMWARE UPDATE" : "PC LINK", bUpdate ? 15 : 7);
 	gColorForeground = COLOR_FOREGROUND;
@@ -644,7 +647,7 @@ void UI_DrawLink(bool bUpdate)
 void UI_DrawSky(void)
 {
 	THEME_Layout(LAYOUT_PLAIN);
-	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 0, 82);
 	gColorForeground = gTitle;
 	UI_DrawString(8, 80, "Weather Radio", 13);
 }
@@ -684,7 +687,7 @@ void UI_DrawDecimal(const char *pInput)
 	}
 	String[4] = String[3];
 	String[3] = '.';
-	FONT_DrawBig(20, 38, String, 5);
+	FONT_DrawBig(20, 34, String, 5);
 }
 
 void UI_DrawMenuPosition(const char *pString)
@@ -712,7 +715,7 @@ void UI_DrawStringSwitchType(void)
 void UI_DrawRadar(void)
 {
 	THEME_Layout(LAYOUT_PLAIN);
-	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 0, 82);
 	UI_DrawArt(4, 8, 140);
 }
 
@@ -841,28 +844,33 @@ void UI_DrawScan(void)
 	}
 }
 
+// Small letters side by side cover all of the row, bar or text. Without clearing it first nothing flickers while scanning
 void UI_DrawScanLists(uint8_t Vfo)
 {
-	if (gScannerMode && Vfo == gSettings.CurrentVfo) {
-		// What is being scanned, in the small capitals
-		char Name[10];
+	const bool bScan = gScannerMode && Vfo == gSettings.CurrentVfo;
+	char Line[18] = " SCAN:            ";
+	uint8_t i;
 
-		SETTINGS_GetListName(gExtendedSettings.ScanAll ? 8 : gExtendedSettings.CurrentScanList, Name);
-		for (uint8_t i = 0; i < 10; i++) {
-			if (Name[i] >= 'a' && Name[i] <= 'z') {
-				Name[i] -= 32;
-			}
-		}
-		gColorForeground = COLOR_YELLOW;
-		UI_DrawSmallString(26, Vfo ? 2 : 43, "SCAN:", 5);
-		UI_DrawSmallString(62, Vfo ? 2 : 43, Name, 10);
-		return;
+	if (bScan) {
+		SETTINGS_GetListName(gExtendedSettings.ScanAll ? 8 : gExtendedSettings.CurrentScanList, Line + 7);
 	}
-	for (uint8_t i = 0; i < 8; i++) {
-		const bool bIn = (gVfoState[Vfo].IsInscanList >> i) & 1;
+	for (i = 0; i < 18; i++) {
+		char c = Line[i];
 
-		gColorForeground = bIn ? THEME_Heat(5 + i, 13) : THEME_Mix(gRowBack[45 - (Vfo * 41)], COLOR_INK, 1, 3);
-		gShortString[0] = bIn ? '1' + i : '-';
-		UI_DrawSmallString(26 + (i * 12), Vfo ? 2 : 43, gShortString, 1);
+		gColorForeground = COLOR_YELLOW;
+		if (!bScan) {
+			c = ' ';
+			if ((i & 1) && i < 16) {
+				gColorForeground = THEME_Mix(gRowBack[45 - (Vfo * 41)], COLOR_INK, 1, 3);
+				c = '-';
+				if ((gVfoState[Vfo].IsInscanList >> (i / 2)) & 1) {
+					gColorForeground = THEME_Heat(5 + (i / 2), 13);
+					c = '1' + (i / 2);
+				}
+			}
+		} else if (c >= 'a') {
+			c -= 32;
+		}
+		UI_DrawSmallCharacter(20 + (i * 6), Vfo ? 2 : 43, c);
 	}
 }

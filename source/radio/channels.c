@@ -294,15 +294,6 @@ void CHANNELS_CheckFreeChannels(void)
 	}
 }
 
-// Clear the row where the scan lists of a VFO in memory mode are drawn, so
-// that nothing of the RX/TX bar frame is left under them.
-static void ClearScanListArea(uint8_t Vfo)
-{
-	if (Vfo == gSettings.CurrentVfo || gSettings.DualDisplay) {
-		DISPLAY_Fill(20, 127, 43 - (Vfo * 41), 49 - (Vfo * 41), COLOR_BACKGROUND);
-	}
-}
-
 // Voice prompt for the mode of the current VFO: channel number in memory
 // mode, "frequency mode" sample otherwise.
 void CHANNELS_PlayModePrompt(void)
@@ -319,7 +310,6 @@ void CHANNELS_PlayModePrompt(void)
 // Load a single VFO from its saved memory channel (memory mode).
 void CHANNELS_LoadWorkModeVfo(uint8_t Vfo)
 {
-	ClearScanListArea(Vfo);
 	if (CHANNELS_LoadChannel(gSettings.VfoChNo[Vfo], Vfo)) {
 		gSettings.VfoChNo[Vfo] = CHANNELS_GetChannelUp(gSettings.VfoChNo[Vfo], Vfo);
 		SETTINGS_SaveGlobals();

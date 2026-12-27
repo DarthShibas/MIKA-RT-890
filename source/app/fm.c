@@ -350,7 +350,7 @@ void FM_DrawSignal(void)
 
 	BK1080_ReadRegisters(0x0A, Values, 2);
 	for (i = 0; i < 9; i++) {
-		DISPLAY_Fill(112 + (i * 3), 113 + (i * 3), 54, 56 + i, Values[1] >= 15 + (i * 5) ? COLOR_GREEN : COLOR_GREY);
+		DISPLAY_Fill(112 + (i * 3), 113 + (i * 3), 51, 53 + i, Values[1] >= 15 + (i * 5) ? COLOR_GREEN : COLOR_GREY);
 	}
 }
 

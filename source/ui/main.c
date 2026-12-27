@@ -30,7 +30,7 @@
 
 void DrawStatusBar(void)
 {
-	DISPLAY_Fill(0, 159, 83, 96, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 83, 96);
 	UI_DrawStatusIcon(4, ICON_LOCK, gSettings.Lock, COLOR_RED);
 	UI_DrawStatusIcon(56, ICON_DUAL_WATCH, gSettings.DualStandby, COLOR_BLUE);
 	UI_DrawStatusIcon(80, ICON_VOX, gSettings.Vox, COLOR_GREEN);
@@ -43,7 +43,7 @@ void DrawStatusBar(void)
 void UI_DrawMain(bool bSkipStatus)
 {
 	THEME_Layout(LAYOUT_MAIN);
-	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 0, 82);
 	if (!bSkipStatus) {
 		DrawStatusBar();
 	}

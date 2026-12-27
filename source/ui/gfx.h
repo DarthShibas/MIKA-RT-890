@@ -44,6 +44,7 @@ extern uint16_t gColorBackground;
 
 void DISPLAY_FillColor(uint16_t Color);
 void DISPLAY_Fill(uint8_t X0, uint8_t X1, uint8_t Y0, uint8_t Y1, uint16_t Color);
+void DISPLAY_Clear(uint8_t X0, uint8_t X1, uint8_t Y0, uint8_t Y1);
 void DISPLAY_DrawRectangle0(uint8_t X, uint8_t Y, uint8_t W, uint8_t H, uint16_t Color);
 void DISPLAY_DrawRectangle1(uint8_t X, uint8_t Y, uint8_t H, uint8_t W, uint16_t Color);
 void UI_SetColors(void);

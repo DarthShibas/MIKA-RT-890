@@ -39,10 +39,10 @@ static void DrawCard(uint8_t Vfo)
 	UI_DrawFrequency(pInfo->Frequency, Vfo, Color);
 	UI_DrawCss(pInfo->CodeType, pInfo->Code, gVfoState[Vfo].Encrypt, gVfoState[Vfo].bMuteEnabled, Vfo);
 
-	UI_DrawVfoFrame(Vfo);
 	if (WORKMODE(Vfo) && !bActive) {
-		DISPLAY_Fill(20, 129, 43 - (Vfo * 41), 48 - (Vfo * 41), COLOR_BACKGROUND);
 		UI_DrawScanLists(Vfo);
+	} else {
+		UI_DrawVfoFrame(Vfo);
 	}
 	if (bActive && gRadioMode == RADIO_MODE_TX) {
 		UI_DrawBar(35 + 65 * CHANNELS_GetPower(&gVfoState[Vfo]) / 2, Vfo);

@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.4 for the Radtel RT-890
+# MIKA v3.5 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -36,13 +36,11 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.4
+## New in v3.5
 
-- **The FM station list is on the FM screen now**, as on the other radios, instead of a page of its own. `#` goes from the frequency to the list and
-  back. The number, like 2/6, is at the top right, and the name under the frequency
-- **UP is the next station**, DOWN the one before
-- **Repaired:** with all 40 stations saved, going back past the first one could land on a wrong station
-- **FIRMWARE UPDATE** instead of UPDATE MODE, with the same look as PC LINK and as on the RT-752
+- **FM screen repaired:** the big frequency covered the bottom of the words "FM Radio" and of the station's number. Everything has its own place now
+- **No flicker while scanning:** the line with the scan list, like SCAN: ALL, was wiped and written again at every channel. It stands still now, and
+  so do the small FM, L/M/H and W/N marks beside it
 - Tried in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
@@ -53,7 +51,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.4**. Menu 83 should then say **MIKA V3.3**.
+4. Choose **Install MIKA v3.5**. Menu 83 should then say **MIKA V3.5**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.

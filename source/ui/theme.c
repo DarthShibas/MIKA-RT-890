@@ -244,7 +244,7 @@ bool THEME_Card(uint8_t Vfo)
 		return false;
 	}
 	PaintCard(Vfo);
-	DISPLAY_Fill(0, 159, Vfo ? 0 : 42, Vfo ? 41 : 82, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, Vfo ? 0 : 42, Vfo ? 41 : 82);
 
 	return true;
 }
@@ -300,7 +300,10 @@ void THEME_Chip(uint8_t X, uint8_t Y, const char *pString, uint8_t Size, uint16_
 	if (gDimmed) {
 		Color = 0;
 	}
-	DISPLAY_Fill(X - 2, X + (Size * 6), Y - 1, Y + 7, Color);
+	// Around the text only, so that it doesn't flicker
+	DISPLAY_Fill(X - 2, X - 1, Y - 1, Y + 7, Color);
+	DISPLAY_Fill(X, X + (Size * 6), Y - 1, Y - 1, Color);
+	DISPLAY_Fill(X + (Size * 6), X + (Size * 6), Y, Y + 7, Color);
 	gColorBackground = Color;
 	gColorForeground = COLOR_WHITE;
 	UI_DrawSmallString(X, Y, pString, Size);

@@ -775,7 +775,7 @@ void MENU_DrawSetting(void)
 	gScreenMode = SCREEN_SETTING;
 	bSure = false;
 	THEME_Layout(LAYOUT_SETTING);
-	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 0, 82);
 	gInputBoxWriteIndex = 0;
 	DrawSettingName(gMenuIndex);
 	gSettingIndex = 0;
@@ -1168,7 +1168,7 @@ void MENU_Redraw(bool bClear)
 	gInputBoxWriteIndex = 0;
 	(void)bClear;	// the colors of the rows are others now
 	THEME_Layout(LAYOUT_MENU);
-	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 0, 82);
 	gColorForeground = COLOR_FOREGROUND;
 	UI_DrawSettingArrow(0);
 	DrawMenu(gMenuIndex);

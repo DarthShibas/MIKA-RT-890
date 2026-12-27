@@ -281,7 +281,7 @@ static void DrawBar(uint8_t Bar)
 	// The rows have the colors: blue at the bottom to red at the top
 	DISPLAY_Fill(X0, X1, BAR_Y, BAR_Y + Size, Bar == Selected ? COLOR_WHITE : COLOR_FOREGROUND);
 	if (Size < BAR_H) {
-		DISPLAY_Fill(X0, X1, BAR_Y + Size + 1, BAR_Y + BAR_H, COLOR_BACKGROUND);
+		DISPLAY_Clear(X0, X1, BAR_Y + Size + 1, BAR_Y + BAR_H);
 	}
 	DISPLAY_Fill(X0, X1, Line, Line, COLOR_RED);
 	DISPLAY_Fill(X0, X1, BAR_Y + BAR_H + 2, BAR_Y + BAR_H + 3, Bar != Selected ? COLOR_BACKGROUND : bHeld ? COLOR_GREEN : gAccent);
@@ -328,7 +328,7 @@ static void DrawReadout(void)
 	gColorForeground = Color;
 	for (i = 0; i < 7; i++) {
 		if (i < 2 && Freq < Divider) {
-			DISPLAY_Fill(X, X + 9, 9, 22, COLOR_BACKGROUND);
+			DISPLAY_Clear(X, X + 9, 9, 22);
 		} else {
 			UI_DrawBigDigit(X, 9, (Freq / Divider) % 10);
 		}
@@ -401,7 +401,7 @@ static void StartBand(void)
 	bRestart = false;
 	PrepareReceiver();
 
-	DISPLAY_Fill(0, 159, 0, 95, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 0, 95);
 	gColorForeground = gTitle;
 	UI_DrawSmallString(4, 88, pBand->Name, 10);
 	gColorForeground = COLOR_FOREGROUND;

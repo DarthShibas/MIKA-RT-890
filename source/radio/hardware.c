@@ -188,7 +188,7 @@ void HARDWARE_Reboot(void)
 {
 	BEEP_Cancel();
 	DELAY_WaitMS(1000);
-	DISPLAY_Fill(0, 159, 0, 96, COLOR_BACKGROUND);
+	DISPLAY_Clear(0, 159, 0, 96);
 	RADIO_Sleep();
 	NVIC_SystemReset();
 }
