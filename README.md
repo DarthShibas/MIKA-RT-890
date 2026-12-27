@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.7 for the Radtel RT-890
+# MIKA v3.8 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -37,13 +37,12 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.7
+## New in v3.8
 
-- **Battery in percent** at the top of the screen instead of volts, averaged over about 16 seconds so it doesn't jump. The volts are still on the
-  start picture, and on the main screen when it shows one VFO only
-- **Low on 70 cm is weaker below 443 MHz.** Measured on one radio with v3.6: 1.10 W on 446 and 1.01 W on 449, but 2.03 W on 440. Below 443 MHz it
-  is about 0.8 W now by calculation, not measured yet
-- Clear audio with v3.6, reported from one real radio. The two changes above were tried in an emulator only
+- **Low on 70 cm is even all over the band.** The step to a stronger level lies at 444.5 MHz now instead of 443. Measured on one radio with v3.7:
+  1.41 W on 430, 1.11 W on 440, 0.82 W on 442.9, but 1.75 W on 443.1 MHz. Between 443 and 444.5 MHz it is about 0.7 to 0.8 W now by calculation
+- Tried on a real radio with v3.7: a repeater opens, 223.5 MHz doesn't transmit, and the battery percentage looks right
+- The change itself was tried in an emulator only
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -53,7 +52,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.7**. Menu 83 should then say **MIKA V3.7**.
+4. Choose **Install MIKA v3.8**. Menu 83 should then say **MIKA V3.8**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.
@@ -91,9 +90,9 @@ All settings are in the radio's menu and in KITSUNE CPS, with the same names.
 | 2 m | **1.1 W** | **2.5 W** | **4.5 W** |
 | 70 cm | **1.1 W** | **2.8 W** | **3.7 W** |
 
-Bold is measured on one radio, on 146.52 and 446 MHz. Low on 70 cm gave **1.01 W** on 449 MHz; below 443 MHz it is about 0.8 W by
-calculation. GMRS channels 8 to 14 (467.5625 to
-467.7125 MHz) always transmit narrow, with **0.45 W** measured, because the FCC's rules allow half a watt there.
+Bold is measured on one radio, on 146.52 and 446 MHz. Low on 70 cm also gave 1.41 W on 430, 1.11 W on 440 and 1.01 W on 449 MHz.
+GMRS channels 8 to 14 (467.5625 to 467.7125 MHz) always transmit narrow, with **0.45 W** measured, because the FCC's rules allow half
+a watt there.
 
 ## When it transmits
 

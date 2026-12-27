@@ -2,6 +2,13 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.8
+
+- **Low on 70 cm is even all over the band.** The step to a stronger level lies at 444.5 MHz now instead of 443. Measured on one radio with v3.7:
+  1.41 W on 430, 1.11 W on 440, 0.82 W on 442.9, but 1.75 W on 443.1 MHz. Between 443 and 444.5 MHz it is about 0.7 to 0.8 W now by calculation
+- Tried on a real radio with v3.7: a repeater opens, 223.5 MHz doesn't transmit, and the battery percentage looks right
+- The change itself was tried in an emulator only
+
 ## v3.7
 
 - **Battery in percent** at the top of the screen instead of volts, averaged over about 16 seconds so it doesn't jump. The volts are still on the
