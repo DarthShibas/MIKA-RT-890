@@ -2,6 +2,11 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.3
+
+- **The start picture is the Shiba Inu** of the new icon, in place of the fox: in the themes Default, Sunset, Shiba Inu, Night Red and Night
+  Green. The other themes keep their own pictures
+
 ## v3.2
 
 - **PC LINK screen:** while a computer reads or writes the radio, the screen says so, as on the RT-752. Afterwards the radio goes back

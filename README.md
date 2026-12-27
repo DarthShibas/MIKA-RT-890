@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.2 for the Radtel RT-890
+# MIKA v3.3 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -36,11 +36,10 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.2
+## New in v3.3
 
-- **PC LINK screen:** while a computer reads or writes the radio, the screen says so, as on the RT-752. Afterwards the radio goes back
-  to where it was: the main screen, FM radio or weather radio. After writing it restarts, as before
-- A menu or the spectrum closes when the computer starts
+- **The start picture is the Shiba Inu** of the new icon, in place of the fox: in the themes Default, Sunset, Shiba Inu, Night Red and Night
+  Green. The other themes keep their own pictures
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -50,7 +49,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says UPDATE MODE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.2**. Menu 83 should then say **MIKA V3.2**.
+4. Choose **Install MIKA v3.3**. Menu 83 should then say **MIKA V3.3**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.

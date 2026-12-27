@@ -175,28 +175,29 @@ uint16_t BK4819_GetRSSI(void)
 	return BK4819_ReadRegister(0x67) & 0x01FF;
 }
 
+typedef struct __attribute__((packed)) {
+	uint8_t Reg;		// 0 is the end
+	uint16_t Value;
+} RegisterValue_t;
+
+static void WriteRegisters(const RegisterValue_t *p)
+{
+	for (; p->Reg; p++) {
+		BK4819_WriteRegister(p->Reg, p->Value);
+	}
+}
+
 void BK4819_Init(void)
 {
+	static const RegisterValue_t Values[] = {
+		{ 0x37, 0x1D0F }, { 0x33, 0x1F00 }, { 0x35, 0x0000 }, { 0x1E, 0x4C58 }, { 0x1F, 0xA656 }, { 0x3F, 0x0000 }, { 0x2A, 0x4F18 }, { 0x53, 0xE678 },
+		{ 0x2C, 0x5705 }, { 0x4B, 0x7102 }, { 0x26, 0x13A0 }, { 0 },
+	};
+
 	BK4819_WriteRegister(0x00, 0x8000);
 	BK4819_WriteRegister(0x00, 0x0000);
-	BK4819_WriteRegister(0x37, 0x1D0F);
-	// DisableAGC(0);
-	#ifdef PCB_VER_2_1
-		BK4819_WriteRegister(0x33, 0x5700);
-	#else
-		BK4819_WriteRegister(0x33, 0x1F00);
-	#endif
-	BK4819_WriteRegister(0x35, 0x0000);
-	BK4819_WriteRegister(0x1E, 0x4C58);
-	BK4819_WriteRegister(0x1F, 0xA656);
+	WriteRegisters(Values);
 	BK4819_WriteRegister(0x3E, gCalibration.BandSelectionThreshold);
-	BK4819_WriteRegister(0x3F, 0x0000);
-	BK4819_WriteRegister(0x2A, 0x4F18);
-	BK4819_WriteRegister(0x53, 0xE678);
-	BK4819_WriteRegister(0x2C, 0x5705);
-	BK4819_WriteRegister(0x4B, 0x7102);
-	//BK4819_WriteRegister(0x77, 0x88EF);
-	BK4819_WriteRegister(0x26, 0x13A0);
 	BK4819_SetAFResponseCoefficients(false, true,  gCalibration.RX_3000Hz_Coefficient);
 	BK4819_SetAFResponseCoefficients(false, false, gCalibration.RX_300Hz_Coefficient);
 	BK4819_SetAFResponseCoefficients(true,  true,  gCalibration.TX_3000Hz_Coefficient);
@@ -423,11 +424,11 @@ void BK4819_RestoreGainSettings()
 	*/
 	
 	//Default values
-	BK4819_WriteRegister(0x10, 0x0038);  
-	BK4819_WriteRegister(0x11, 0x025a);  
-	BK4819_WriteRegister(0x12, 0x037b); 
-	BK4819_WriteRegister(0x13, 0x03de);
-	BK4819_WriteRegister(0x14, 0x0000); 
+	static const RegisterValue_t Values[] = {
+		{ 0x10, 0x0038 }, { 0x11, 0x025A }, { 0x12, 0x037B }, { 0x13, 0x03DE }, { 0x14, 0x0000 }, { 0 },
+	};
+
+	WriteRegisters(Values);
 }
 
 void BK4819_ToggleAGCMode()
@@ -456,11 +457,11 @@ void BK4819_SetToneFrequency(bool Tone2, uint16_t Tone)
 void BK4819_EnableFFSK1200(bool bEnable)
 {
 	if (bEnable) {
-		BK4819_WriteRegister(0x70, 0x00E0);
-		BK4819_WriteRegister(0x72, 0x3065);
-		BK4819_WriteRegister(0x58, 0x37C3);
-		BK4819_WriteRegister(0x5C, 0x5665);
-		BK4819_WriteRegister(0x5D, 0x0F00);
+		static const RegisterValue_t Values[] = {
+			{ 0x70, 0x00E0 }, { 0x72, 0x3065 }, { 0x58, 0x37C3 }, { 0x5C, 0x5665 }, { 0x5D, 0x0F00 }, { 0 },
+		};
+
+		WriteRegisters(Values);
 	} else {
 		BK4819_WriteRegister(0x70, 0x0000);
 		BK4819_WriteRegister(0x58, 0x0000);
