@@ -96,27 +96,27 @@ void UI_DrawRepeaterMode(void)
 	}
 }
 
-void UI_DrawBattery(bool bDisplayVoltage)
+void UI_DrawBattery(bool bDisplayPercent)
 {
-	uint8_t i;
+	const uint8_t Percent = BATTERY_GetPercent();
+	const uint8_t i = (Percent * 15 + 50) / 100;
 
-	for (i = 15; i > 0; i--) {
-		if (gBatteryVoltage > gCalibration.BatteryCalibration[i - 1]) {
-			break;
-		}
-	}
 	DISPLAY_DrawRectangle0(142, 86, 15 - i, 8, gColorBackground);
 	if (i) {
-		DISPLAY_DrawRectangle0(157 - i, 86, i, 8, THEME_Meter(15 - i, 15));
+		DISPLAY_DrawRectangle0(157 - i, 86, i, 8, THEME_Meter(100 - Percent, 100));
 	}
 
-	if (bDisplayVoltage){
+	if (bDisplayPercent) {
 		UI_DrawStatusIcon(109, ICON_RR, false, 0);	// Clear Repeater icon
 		gColorForeground = COLOR_INK;
-		Int2Ascii(gBatteryVoltage, 2);
-		gShortString[2] = gShortString[1];
-		gShortString[1] = '.';
-		gShortString[3] = 'V';
+		Int2Ascii(Percent, 3);
+		if (Percent < 100) {
+			gShortString[0] = ' ';
+			if (Percent < 10) {
+				gShortString[1] = ' ';
+			}
+		}
+		gShortString[3] = SMALL_PERCENT;
 		UI_DrawSmallString(109, 86, gShortString, 4);
 	}
 }

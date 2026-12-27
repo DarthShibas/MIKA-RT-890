@@ -217,10 +217,7 @@ void UI_DrawBoot(void)
 		UI_DrawSmallCaps(82, 26, ThemeNames[gTheme]);
 	}
 	if (gSettings.DisplayVoltage) {
-		Int2Ascii(gBatteryVoltage, 2);
-		gShortString[2] = gShortString[1];
-		gShortString[1] = '.';
-		gShortString[3] = 'V';
+		UI_FormatVoltage();
 		UI_DrawSmallString(134, 88, gShortString, 4);
 	}
 	if (gSettings.DisplayLabel) {

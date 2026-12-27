@@ -35,7 +35,7 @@
 #include "ui/theme.h"
 #include "ui/vfo.h"
 
-static const uint8_t FontSmall[48][5] = {
+static const uint8_t FontSmall[49][5] = {
 	{ 0x00, 0x00, 0x00, 0x00, 0x00 },
 	{ 0x10, 0x10, 0x10, 0x10, 0x10 },
 	{ 0x00, 0x00, 0x80, 0x00, 0x00 },
@@ -85,6 +85,8 @@ static const uint8_t FontSmall[48][5] = {
 	{ 0xC2, 0xA2, 0x92, 0x8A, 0x86 },
 	// '[': plus
 	{ 0x10, 0x10, 0x7C, 0x10, 0x10 },
+	// SMALL_PERCENT
+	{ 0x46, 0x26, 0x10, 0xC8, 0xC4 },
 };
 
 static const uint16_t FontBigDigits[][10] = {
@@ -139,7 +141,7 @@ void UI_DrawSmallCharacter(uint8_t X, uint8_t Y, char Digit)
 	uint8_t i;
 
 	Base = 0;
-	if (Digit >= '-' && Digit <= '[') {
+	if (Digit >= '-' && Digit <= SMALL_PERCENT) {
 		Base = (Digit - '-') + 1;
 	}
 	for (i = 0; i < 6; i++) {	// with the gap to the next one
@@ -221,19 +223,7 @@ void UI_DrawRoger(void)
 							   gSettings.RogerBeep == 2 ? "2 " : "ID", 2);
 }
 
-static uint16_t BatteryColor(void)
-{
-	uint8_t i;
-
-	for (i = 15; i > 0; i--) {
-		if (gBatteryVoltage > gCalibration.BatteryCalibration[i - 1]) {
-			break;
-		}
-	}
-	return THEME_Meter(15 - i, 15);
-}
-
-static void FormatVoltage(void)
+void UI_FormatVoltage(void)
 {
 	Int2Ascii(gBatteryVoltage, 2);
 	gShortString[2] = gShortString[1];
@@ -250,8 +240,8 @@ void UI_DrawVoltage(uint8_t Vfo)
 		gColorForeground = gTitle;
 		UI_DrawString(8, Y + 38, "Battery", 7);
 		UI_DrawString(8, Y + 20, "Signal", 6);
-		gColorForeground = BatteryColor();
-		FormatVoltage();
+		gColorForeground = THEME_Meter(100 - BATTERY_GetPercent(), 100);
+		UI_FormatVoltage();
 		UI_DrawString(96, Y + 38, gShortString, 4);
 	}
 }
@@ -690,18 +680,19 @@ void UI_DrawDecimal(const char *pInput)
 	FONT_DrawBig(20, 34, String, 5);
 }
 
-void UI_DrawMenuPosition(const char *pString)
+static void DrawInput(uint8_t X, const char *pString, uint8_t Size)
 {
 	uint8_t i;
 
-	for (i = 0; i < 2; i++) {
-		if (pString[i] == '-') {
-			gString[i] = '-';
-		} else {
-			gString[i] = '0' + pString[i];
-		}
+	for (i = 0; i < Size; i++) {
+		gString[i] = pString[i] == '-' ? '-' : '0' + pString[i];
 	}
-	UI_DrawString(1, 48, gString, 2);
+	UI_DrawString(X, 48, gString, Size);
+}
+
+void UI_DrawMenuPosition(const char *pString)
+{
+	DrawInput(1, pString, 2);
 }
 
 void UI_DrawStringSwitchType(void)
@@ -736,16 +727,7 @@ void UI_DrawGolay(void)
 
 void UI_DrawChannelNumber(const char *pString)
 {
-	uint8_t i;
-
-	for (i = 0; i < 3; i++) {
-		if (pString[i] == '-') {
-			gString[i] = '-';
-		} else {
-			gString[i] = '0' + pString[i];
-		}
-	}
-	UI_DrawString(132, 48, gString, 3);
+	DrawInput(132, pString, 3);
 }
 
 void UI_DrawBand(void)

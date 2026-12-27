@@ -23,6 +23,7 @@ extern uint8_t gBatteryVoltage;
 
 void BATTERY_Init(void);
 uint8_t BATTERY_GetVoltage(void);
+uint8_t BATTERY_GetPercent(void);
 
 #endif
 

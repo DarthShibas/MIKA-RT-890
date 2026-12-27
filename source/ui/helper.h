@@ -36,10 +36,12 @@ typedef enum UI_Icon_t UI_Icon_t;
 void UI_DrawString(uint8_t X, uint8_t Y, const char *String, uint8_t Size);
 void UI_DrawSmallCharacter(uint8_t X, uint8_t Y, char Digit);
 void UI_DrawDigits(const char *pDigits, uint8_t Vfo);
+#define SMALL_PERCENT	'\\'	// the small letters have the percent sign in this place
 void UI_DrawSmallString(uint8_t X, uint8_t Y, const char *String, uint8_t Size);
 void UI_DrawStatusIcon(uint8_t X, UI_Icon_t Icon, bool bDraw, uint16_t Color);
 void UI_DrawRoger(void);
 void UI_DrawArt(uint8_t X, uint8_t Y, uint8_t Scale);
+void UI_FormatVoltage(void);
 void UI_DrawVoltage(uint8_t Vfo);
 void UI_DrawVfoFrame(uint8_t Y);
 void UI_DrawName(uint8_t Vfo, const char *pName);

@@ -2,6 +2,14 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.7
+
+- **Battery in percent** at the top of the screen instead of volts, averaged over about 16 seconds so it doesn't jump. The volts are still on the
+  start picture, and on the main screen when it shows one VFO only
+- **Low on 70 cm is weaker below 443 MHz.** Measured on one radio with v3.6: 1.10 W on 446 and 1.01 W on 449, but 2.03 W on 440. Below 443 MHz it
+  is about 0.8 W now by calculation, not measured yet
+- Clear audio with v3.6, reported from one real radio. The two changes above were tried in an emulator only
+
 ## v3.6
 
 - **Low on 70 cm is weaker**, to come closer to 1 W. On one radio it gave 1.68 W. The new level lies between 0.4 and 1.4 W and

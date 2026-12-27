@@ -26,6 +26,7 @@ typedef struct {
 
 volatile uint16_t gBatteryAdcValue;
 uint8_t gBatteryVoltage;
+static uint32_t Average;	// of the ADC, times 16
 
 //
 
@@ -113,6 +114,29 @@ uint8_t BATTERY_GetVoltage(void)
 
 	adc_software_trigger_enable(ADC1, TRUE);
 
+	// Over about 16 seconds, so that the percentage doesn't jump. It starts with the first good value
+	if (gBatteryVoltage < 60) {
+		Average = gBatteryAdcValue * 16U;
+	}
+	Average += gBatteryAdcValue - (Average / 16U);
+
 	return (gBatteryAdcValue * 4U) / 66U;
 }
 
+// Two cells: the charger ends at 8.4 V, but resting and running the radio a full pack is at 8.2. Within 4 % of the RT-752's
+uint8_t BATTERY_GetPercent(void)
+{
+	const int32_t Value = (int32_t)(Average * 5U / 132U) - 620;	// 10 mV above 6.2 V
+
+	if (Value <= 0) {
+		return 0;
+	}
+	if (Value < 70) {
+		return Value / 8;
+	}
+	if (Value < 110) {
+		return 8 + (Value - 70) * 3 / 7;
+	}
+
+	return Value < 200 ? 25 + (Value - 110) * 5 / 6 : 100;
+}
