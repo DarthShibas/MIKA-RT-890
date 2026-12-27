@@ -16,6 +16,7 @@
 
 #include <string.h>
 #include "app/fm.h"
+#include "app/uart.h"
 #include "app/radio.h"
 #include "app/spectrum.h"
 #include "driver/beep.h"
@@ -544,6 +545,9 @@ static void CheckKeys(void)
 {
 	const KEY_t Key = KEY_GetButton();
 
+	if (UART_IsRunning) {	// a computer: over to the main loop, which shows it
+		bExit = true;
+	}
 	if (Key == LastKey) {
 		return;
 	}

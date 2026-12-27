@@ -2,6 +2,12 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.2
+
+- **PC LINK screen:** while a computer reads or writes the radio, the screen says so, as on the RT-752. Afterwards the radio goes back
+  to where it was: the main screen, FM radio or weather radio. After writing it restarts, as before
+- A menu or the spectrum closes when the computer starts
+
 ## v3.1
 
 - **Update mode with PTT**, as on all MIKA and KITSUNE radios: hold PTT and switch on. The screen says UPDATE MODE and the green lamp is on;

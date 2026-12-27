@@ -30,7 +30,6 @@ static uint8_t Buffer[256];
 static uint8_t BufferLength;
 static uint8_t Region;
 static bool bFlashing;
-static uint8_t g_Unused;
 
 volatile uint16_t UART_Timer;
 volatile uint8_t UART_Gap;
@@ -51,8 +50,13 @@ static uint8_t CalcSum(const uint8_t *pBytes, uint8_t Size)
 
 static void FlashCmd(uint8_t Command, uint8_t Hi, uint8_t Lo)
 {
-	uint16_t Count = 0;
-	uint16_t Page = 0;
+	// What the commands from 0x40 on write to: first page and number of pages, of 4 KB
+	static const uint16_t Areas[13][2] = {
+		{ 0x000, 0x2D0 }, { 0x2D0, 0x028 }, { 0x2F8, 0x022 }, { 0x31A, 0x002 }, { 0 }, { 0 }, { 0 },
+		{ 0x3B5, 0x00A }, { 0x3BF, 0x001 }, { 0x3C1, 0x00A }, { 0 }, { 0x3D8, 0x00A }, { 0x31C, 0x099 },
+	};
+	uint16_t Count;
+	uint16_t Page;
 	uint16_t Block;
 	uint16_t i;
 
@@ -71,44 +75,10 @@ static void FlashCmd(uint8_t Command, uint8_t Hi, uint8_t Lo)
 	// Why? Is this some left over from another radio?
 	USART2->ctrl1_bit.uen = FALSE;
 
-	switch (Command) {
-	case 0x40:
-		Page = 0x000;
-		Count = 0x2D0;
-		break;
-	case 0x41:
-		Page = 0x2D0;
-		Count = 0x028;
-		break;
-	case 0x42:
-		Page = 0x2F8;
-		Count = 0x022;
-		break;
-	case 0x43:
-		Page = 0x31A;
-		Count = 0x002;
-		break;
-	case 0x47:
-		Page = 0x3B5;
-		Count = 0x00A;
-		break;
-	case 0x48:
-		Page = 0x3BF;
-		Count = 0x001;
+	Page = Areas[Command - 0x40][0];
+	Count = Areas[Command - 0x40][1];
+	if (Command == 0x48) {
 		Region = 1;
-		break;
-	case 0x49:
-		Page = 0x3C1;
-		Count = 0x00A;
-		break;
-	case 0x4B:
-		Page = 0x3D8;
-		Count = 0x00A;
-		break;
-	case 0x4C:
-		Page = 0x31C;
-		Count = 0x99;
-		break;
 	}
 
 	bFlashing = true;
@@ -155,7 +125,6 @@ void HandlerUSART1(void)
 					UART_Timer = 1000;
 					if (Cmd == 0x35) {
 						if (Buffer[3] == 16) {
-							g_Unused = 0;
 							UART_SendByte(0x06);
 						} else if (Buffer[3] == 0xEE) {
 							gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_RED | BOARD_GPIOA_LED_GREEN);

@@ -621,6 +621,16 @@ void UI_DrawSomething(void)
 }
 
 
+void UI_DrawLink(void)
+{
+	THEME_Layout(LAYOUT_BOOT);
+	DISPLAY_Fill(0, 159, 0, 96, COLOR_BACKGROUND);
+	gColorForeground = gAccent;
+	UI_DrawString(52, 66, "PC LINK", 7);
+	gColorForeground = COLOR_FOREGROUND;
+	UI_DrawString(4, 42, "Reading and writing", 19);
+}
+
 void UI_DrawSky(void)
 {
 	THEME_Layout(LAYOUT_PLAIN);

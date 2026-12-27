@@ -64,6 +64,7 @@ void UI_DrawDialog(void);
 void UI_DrawBar(uint8_t Level, uint8_t Vfo);
 void UI_DrawSomething(void);
 void UI_DrawSky(void);
+void UI_DrawLink(void);
 void UI_DrawFrequencyEx(const char *String, uint8_t Vfo, bool bFlag);
 void UI_DrawDecimal(const char *pInput);
 void UI_DrawMenuPosition(const char *pString);

@@ -48,9 +48,39 @@
 #include "task/voice.h"
 #include "task/vox.h"
 
+#include "app/menu.h"
+#include "ui/helper.h"
+#include "ui/main.h"
+#include "ui/noaa.h"
+#include "radio/frequencies.h"
+
 extern const uint8_t StackVector[];
 
 void Main(void) __attribute__((noreturn));
+
+// While a computer reads or writes the memory. The work itself is done by the interrupt, see app/uart.c
+static void ShowLink(void)
+{
+	bool bShow;
+
+	if (gScreenMode == SCREEN_MENU || gScreenMode == SCREEN_SETTING) {
+		MENU_Close();
+	}
+	bShow = gScreenMode == SCREEN_NOAA || (gScreenMode == SCREEN_MAIN && !gReceptionMode && !gFlashlightMode);
+	if (bShow) {
+		SCREEN_TurnOn();
+		UI_DrawLink();
+	}
+	while (UART_IsRunning) {
+	}
+	if (gScreenMode == SCREEN_NOAA) {
+		UI_DrawSky();
+		DrawStatusBar();
+		UI_DrawNOAA(gNOAA_ChannelNow);
+	} else if (bShow) {
+		gRedrawScreen = true;
+	}
+}
 
 void Main(void)
 {
@@ -64,7 +94,8 @@ void Main(void)
 
 	while (1) {
 		// A computer is reading or writing the memory
-		while (UART_IsRunning) {
+		if (UART_IsRunning) {
+			ShowLink();
 		}
 		gStuckTimer = 0;
 		Task_VoicePlayer();

@@ -30,19 +30,12 @@
 #include "radio/scheduler.h"
 #include "ui/gfx.h"
 
-typedef struct {
-	IRQn_Type Irq;
-	uint8_t PreemptPriority;
-	uint8_t SubPriority;
-	bool bEnable;
-} NVIC_Config_t;
-
-static void AT32_EnableIRQ(NVIC_Config_t *pConfig)
+static void EnableIRQ(bool bEnable, IRQn_Type Irq, uint32_t Priority)
 {
-	if (pConfig->bEnable) {
-		nvic_irq_enable(pConfig->Irq, pConfig->PreemptPriority, pConfig->SubPriority);
+	if (bEnable) {
+		nvic_irq_enable(Irq, Priority, Priority);
 	} else {
-		nvic_irq_disable(pConfig->Irq);
+		nvic_irq_disable(Irq);
 	}
 }
 
@@ -58,10 +51,7 @@ static void InitGPIO(void)
 
 	gpio_init(GPIOA, &init);
 
-	gpio_bits_reset(GPIOA, BOARD_GPIOA_LCD_RESX);
-	gpio_bits_reset(GPIOA, BOARD_GPIOA_LCD_SDA);
-	gpio_bits_reset(GPIOA, BOARD_GPIOA_SPEAKER);
-	gpio_bits_reset(GPIOA, BOARD_GPIOA_LCD_SCL);
+	gpio_bits_reset(GPIOA, BOARD_GPIOA_LCD_RESX | BOARD_GPIOA_LCD_SDA | BOARD_GPIOA_SPEAKER | BOARD_GPIOA_LCD_SCL);
 
 	// GPIO B
 	init.gpio_pins = 0
@@ -78,21 +68,15 @@ static void InitGPIO(void)
 
 	gpio_init(GPIOB, &init);
 
-	gpio_bits_reset(GPIOB, BOARD_GPIOB_TX_AMP_SEL);
-	gpio_bits_reset(GPIOB, BOARD_GPIOB_TX_BIAS_LDO);
-	gpio_bits_reset(GPIOB, BOARD_GPIOB_BK4819_SCL);
-	gpio_bits_reset(GPIOB, BOARD_GPIOB_BK4819_CS);
-	gpio_bits_reset(GPIOB, BOARD_GPIOB_BK4819_SDA);
-	gpio_bits_reset(GPIOB, BOARD_GPIOB_SF_CLK);
-	gpio_bits_reset(GPIOB, BOARD_GPIOB_SF_MISO);
+	gpio_bits_reset(GPIOB, BOARD_GPIOB_TX_AMP_SEL | BOARD_GPIOB_TX_BIAS_LDO | BOARD_GPIOB_BK4819_SCL | BOARD_GPIOB_BK4819_CS
+		| BOARD_GPIOB_BK4819_SDA | BOARD_GPIOB_SF_CLK | BOARD_GPIOB_SF_MISO);
 
 	// GPIO C
 	init.gpio_pins = BOARD_GPIOC_BK1080_SEN | BOARD_GPIOC_BK1080_SCL | BOARD_GPIOC_LCD_CS;
 
 	gpio_init(GPIOC, &init);
 
-	gpio_bits_reset(GPIOC, BOARD_GPIOC_LCD_CS);
-	gpio_bits_reset(GPIOC, BOARD_GPIOC_BK1080_SCL);
+	gpio_bits_reset(GPIOC, BOARD_GPIOC_LCD_CS | BOARD_GPIOC_BK1080_SCL);
 	gpio_bits_set(GPIOC, BOARD_GPIOC_BK1080_SEN);
 
 	// GPIO F
@@ -100,8 +84,7 @@ static void InitGPIO(void)
 
 	gpio_init(GPIOF, &init);
 
-	gpio_bits_reset(GPIOF, BOARD_GPIOF_LCD_DCX);
-	gpio_bits_reset(GPIOF, GPIO_PINS_0);
+	gpio_bits_reset(GPIOF, BOARD_GPIOF_LCD_DCX | GPIO_PINS_0);
 
 	// GPIO A
 	init.gpio_pins = BOARD_GPIOA_KEY_ROW3 | BOARD_GPIOA_KEY_ROW0 | BOARD_GPIOA_KEY_SIDE2;
@@ -166,9 +149,7 @@ static void InitGPIO(void)
 	gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE6, GPIO_MUX_1);
 
 	gpio_bits_set(GPIOA, BOARD_GPIOA_KEY_COL3);
-	gpio_bits_set(GPIOB, BOARD_GPIOB_KEY_COL0);
-	gpio_bits_set(GPIOB, BOARD_GPIOB_KEY_COL1);
-	gpio_bits_set(GPIOB, BOARD_GPIOB_KEY_COL2);
+	gpio_bits_set(GPIOB, BOARD_GPIOB_KEY_COL0 | BOARD_GPIOB_KEY_COL1 | BOARD_GPIOB_KEY_COL2);
 }
 
 //
@@ -214,23 +195,7 @@ void HARDWARE_Reboot(void)
 
 void HARDWARE_EnableInterrupts(bool bEnable)
 {
-	NVIC_Config_t Config;
-
-	Config.bEnable = bEnable;
-
-	Config.Irq = TMR1_BRK_OVF_TRG_HALL_IRQn;
-	Config.PreemptPriority = 1;
-	Config.SubPriority = 1;
-	AT32_EnableIRQ(&Config);
-
-	Config.Irq = USART1_IRQn;
-	Config.PreemptPriority = 0;
-	Config.SubPriority = 0;
-	AT32_EnableIRQ(&Config);
-
-	Config.Irq = TMR6_GLOBAL_IRQn;
-	Config.PreemptPriority = 2;
-	Config.SubPriority = 2;
-	AT32_EnableIRQ(&Config);
+	EnableIRQ(bEnable, TMR1_BRK_OVF_TRG_HALL_IRQn, 1);
+	EnableIRQ(bEnable, USART1_IRQn, 0);
+	EnableIRQ(bEnable, TMR6_GLOBAL_IRQn, 2);
 }
-

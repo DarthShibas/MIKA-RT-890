@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.1 for the Radtel RT-890
+# MIKA v3.2 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -29,18 +29,18 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Spectrum bands: 10 m, 6 m, FM radio, aircraft, 2 m, EMERGENCY1 (150.8 to 156 MHz), EMERGENCY2 (156 to 162 MHz), weather, 1.25 m,
   70 cm, GMRS, 33 cm, 23 cm
 - Scan lists with names. Scanning takes only channels marked Scan; EXIT stays on the station you hear
+- PC LINK screen while a computer reads or writes
 - A very dim white-on-black standby screen when the backlight goes off (menu 32)
 - Copy frequency, VOX, DTMF, reverse, CTCSS and DCS, dual watch, transmit time limit, flashlight
 - If it can't transmit, the screen says why
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.1
+## New in v3.2
 
-- **Update mode with PTT**, as on all MIKA and KITSUNE radios. MIKA takes the update itself, from RAM, and never writes to the
-  maker's loader
-- **The lamp flashes** green while a computer reads, red while it writes, green while the radio scans, and during an update.
-  **Scan lamp** (menu 19) switches the one for scanning off
+- **PC LINK screen:** while a computer reads or writes the radio, the screen says so, as on the RT-752. Afterwards the radio goes back
+  to where it was: the main screen, FM radio or weather radio. After writing it restarts, as before
+- A menu or the spectrum closes when the computer starts
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -50,7 +50,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says UPDATE MODE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.1**. Menu 83 should then say **MIKA V3.1**.
+4. Choose **Install MIKA v3.2**. Menu 83 should then say **MIKA V3.2**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.
