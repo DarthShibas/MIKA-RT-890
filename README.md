@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.0 for the Radtel RT-890
+# MIKA v3.1 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -20,6 +20,13 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 - The seven US weather channels, FM radio, spectrum, scan lists, AM, LSB and USB receive
 - Receive only below 136 MHz, from 174 to 240 MHz (with 1.25 m), above 560 MHz and on the weather channels
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
+
+## Changes in 3.1
+- **Update mode with PTT**, as on all MIKA and KITSUNE radios: hold PTT and switch on. The screen says UPDATE MODE and the green lamp is on;
+  it flashes during the update. MIKA takes this update itself, from RAM, and never writes to the maker's loader
+- Both side keys still start the maker's own update mode. It is needed to install 3.1 over an older version, and if an update broke off
+- **The lamp flashes** green while a computer reads the radio, red while it writes, and green while the radio scans. **Scan lamp** (menu 19, and in
+  KITSUNE CPS) switches the last one off
 
 ## Changes in 3.0
 - **The buttons and settings of all MIKA and KITSUNE radios are the same now.** Side key 1 power, held spectrum; side key 2 weather, held
@@ -109,12 +116,12 @@ For radios with circuit board (PCB) 2.0. Boards marked 2.1Q have another screen 
 
 ## Install
 **On a Mac:** [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) 2.1 has MIKA built in. Choose **Radtel RT-890**, open
-its **Firmware** tab, make the full backup, then choose **Install MIKA v3.0**. The update mode is: hold both side keys while
-switching on.
+its **Firmware** tab, make the full backup, then choose **Install MIKA v3.1**. Update mode: hold PTT while
+switching on, or both side keys if the radio has MIKA 3.0 or older, another firmware, or an update that broke off.
 
 **In a browser:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.
 
-Menu 83 should then say **MIKA V3.0**. Transmit only where you are licensed to.
+Menu 83 should then say **MIKA V3.1**. Transmit only where you are licensed to.
 
 ## Keys
 These are the standard ones. Menus 63 to 80 and the Buttons page of KITSUNE CPS change them.

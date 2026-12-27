@@ -42,6 +42,7 @@ OBJS += app/radio.o
 OBJS += app/spectrum.o
 OBJS += app/t9.o
 OBJS += app/uart.o
+OBJS += app/update.o
 
 # Helper code
 OBJS += helper/dtmf.o

@@ -159,14 +159,14 @@ typedef struct __attribute__((packed)) {
 	uint8_t ScanResume: 2;	// Carrier=1, Time=2, No=3
 	uint8_t AmFixEnabled: 1;
 	uint8_t Shared: 1;	// since V3.0: the settings all MIKA and KITSUNE radios share were set once
-	uint8_t ScanBlink: 1;
+	uint8_t Unused1: 1;	// up to V3.0: the lamp while scanning, off as standard
 	uint8_t CurrentScanList: 3;
 	// 0x01 - 0x0E
 	uint8_t KeyShortcut[14];
 	// 0x0F
 	uint8_t ScanAll: 1;
 	uint8_t MicGainLevel: 6;
-	uint8_t Undefined: 1;	// free for use
+	uint8_t ScanDark: 1;	// the lamp doesn't flash while scanning
 	// 0x10
 	uint8_t SqRSSIBase;
 	// 0x12

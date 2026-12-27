@@ -17,6 +17,7 @@
 #include "app/css.h"
 	#include "app/fm.h"
 #include "app/radio.h"
+#include "app/update.h"
 #include "driver/beep.h"
 #include "driver/bk4819.h"
 #include "driver/delay.h"
@@ -233,6 +234,7 @@ void RADIO_Init(void)
 	BK4819_SetMicSensitivityTuning();
 	AM_fix_init();
 
+	UPDATE_Check();
 	UI_DrawBoot();
 
 	CHANNELS_CheckFreeChannels();

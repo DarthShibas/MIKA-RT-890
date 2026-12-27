@@ -19,6 +19,7 @@
 #include "driver/audio.h"
 #include "driver/beep.h"
 #include "driver/key.h"
+#include "driver/pins.h"
 #include "misc.h"
 #include "radio/hardware.h"
 #include "radio/scheduler.h"
@@ -143,6 +144,7 @@ void HandlerTMR1_BRK_OVF_TRG_HALL(void)
 	} else {
 		if (UART_IsRunning) {
 			UART_IsRunning = false;
+			gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_RED | BOARD_GPIOA_LED_GREEN);
 		}
 	}
 	if (gSaveTimer) {
@@ -160,9 +162,7 @@ void HandlerTMR1_BRK_OVF_TRG_HALL(void)
 	ENCRYPT_Timer++;
 	STANDBY_Counter++;
 	gTimeSinceBoot++;
-	if (gBlinkGreen) {
-		gGreenLedTimer++;
-	}
+	gGreenLedTimer++;
 	SetTask(TASK_CHECK_SIDE_KEYS | TASK_CHECK_KEY_PAD | TASK_CHECK_PTT | TASK_CHECK_INCOMING);
 	if ((SCHEDULER_Counter & 1) == 0) {
 	//	SetTask(TASK_CHECK_RSSI | TASK_CHECK_INCOMING);

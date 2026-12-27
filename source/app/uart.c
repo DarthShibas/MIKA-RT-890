@@ -23,12 +23,7 @@
 #include "radio/hardware.h"
 #include "radio/settings.h"
 
-// Host protocol extensions of this firmware, reported by command 0x56.
-#define UART_INFO_MAGIC		"MIKA    "
-#define UART_INFO_VERSION	1U
-#define UART_INFO_FLAGS		0U
-
-#define IS_SHORT_CMD(c)		((c) == 0x52 || (c) == 0x56)
+#define IS_SHORT_CMD(c)		((c) == 0x52)
 #define IS_DATA_CMD(c)		((c) >= 0x40 && (c) <= 0x4C)
 
 static uint8_t Buffer[256];
@@ -62,24 +57,6 @@ static void FlashCmd(uint8_t Command, uint8_t Hi, uint8_t Lo)
 	uint16_t i;
 
 	Block = (Hi << 8) | Lo;
-	if (Command == 0x56) {
-		// Firmware information, framed like a 0x52 answer. A firmware
-		// without this command rejects each byte of the request with 0xFF,
-		// so a host can probe for it safely before using 0x4D.
-		//   0-7: "RT890CFW", 8: info version, 9: flags (UART_INFO_*),
-		//   16-31: git hash (NUL padded), rest 0
-		memset(Buffer + 3, 0, 128);
-		memcpy(Buffer + 3, UART_INFO_MAGIC, 8);
-		Buffer[3 + 8] = UART_INFO_VERSION;
-		Buffer[3 + 9] = UART_INFO_FLAGS;
-		memcpy(Buffer + 3 + 16, GIT_HASH, (sizeof(GIT_HASH) - 1) < 16 ? sizeof(GIT_HASH) - 1 : 16);
-		Buffer[0] = 0x56;
-		Buffer[1] = Hi;
-		Buffer[2] = Lo;
-		Buffer[131] = CalcSum(Buffer, 0x83);
-		UART_Send(Buffer, 132);
-		return;
-	}
 	if (Command == 0x52) {
 		Buffer[0] = 0x52;
 		Buffer[1] = Hi;
@@ -168,7 +145,12 @@ void HandlerUSART1(void)
 		} else {
 			if ((Cmd == 0x35 && BufferLength == 5) || (IS_SHORT_CMD(Cmd) && BufferLength == 4) || (IS_DATA_CMD(Cmd) && BufferLength == 132)) {
 				if (CalcSum(Buffer, BufferLength - 1) == Buffer[BufferLength - 1]) {
-					gpio_bits_flip(GPIOA, BOARD_GPIOA_LED_RED);
+					static uint8_t Blocks;
+
+					// The lamp flashes while a computer reads (green) or writes (red): a change every eighth of a second or so
+					if (!(++Blocks & 7)) {
+						gpio_bits_flip(GPIOA, IS_DATA_CMD(Cmd) ? BOARD_GPIOA_LED_RED : BOARD_GPIOA_LED_GREEN);
+					}
 					UART_IsRunning = true;
 					UART_Timer = 1000;
 					if (Cmd == 0x35) {
@@ -176,7 +158,7 @@ void HandlerUSART1(void)
 							g_Unused = 0;
 							UART_SendByte(0x06);
 						} else if (Buffer[3] == 0xEE) {
-							gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_RED);
+							gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_RED | BOARD_GPIOA_LED_GREEN);
 							if (bFlashing) {
 								if (Region == 1) {
 									SETTINGS_BackupCalibration();
@@ -194,20 +176,6 @@ void HandlerUSART1(void)
 				} else {
 					gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_RED);
 					UART_SendByte(0xFF);
-				}
-				BufferLength = 0;
-			} else if (Cmd == 0x32 && BufferLength == 5) {
-				if (CalcSum(Buffer, 4) + 1 == Buffer[4]) {
-					UART_IsRunning = true;
-					UART_Timer = 1000;
-					if (Buffer[3] != 0x16 && Buffer[3] == 0x10) {
-						UART_SendByte(6);
-					}
-				} else {
-					gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_RED);
-					UART_SendByte(0xFF);
-					UART_IsRunning = false;
-					UART_Timer = 0;
 				}
 				BufferLength = 0;
 			}

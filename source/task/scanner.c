@@ -30,6 +30,11 @@
 volatile uint16_t SCANNER_Countdown;
 
 void Task_Scanner(void) {
+	// The lamp flashes meanwhile. A signal has it for itself
+	if (gScannerMode && gRadioMode != RADIO_MODE_RX && !gExtendedSettings.ScanDark && gGreenLedTimer > 124) {
+		gGreenLedTimer = 0;
+		gpio_bits_flip(GPIOA, BOARD_GPIOA_LED_GREEN);
+	}
 	if ((gRadioMode < (gExtendedSettings.ScanResume == 2 ? RADIO_MODE_TX : RADIO_MODE_RX) 	// Allows Task_Scanner in RX mode if ScanResume is set to Time Operated
 			&& gScannerMode
 			&& SCANNER_Countdown == 0
@@ -61,9 +66,6 @@ void Task_Scanner(void) {
 		SCANNER_Countdown =
 				gFM_Mode > FM_MODE_OFF ? 50 :
 				gExtendedSettings.ScanDelay;
-		if (gExtendedSettings.ScanBlink) {
-			gpio_bits_flip(GPIOA, BOARD_GPIOA_LED_GREEN);
-		}
 	}
 }
 

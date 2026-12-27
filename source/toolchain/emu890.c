@@ -243,12 +243,13 @@ static void step(void){
   if(!ipsr&&!primask){if(pendT&&nvic>>13&1){pendT=0;enter(29);}else if(pendU&&nvic>>27&1){pendU=0;enter(43);}else if(pend14&&nvic>>19&1){pend14=0;enter(35);}}
   if(P[0].odt>>5&1)litc++;
   u32 pc=R[15];curpc=pc;
-  if(pc<BASE||pc>=BASE+flsize){printf("PC out of image %08x lr=%08x\n",pc,R[14]);faults++;exit(4);}
+  u8*pm=pc-0x20000000<0x3ffc?ram+(pc-0x20000000):fl+(pc-0x08000000);	// a program in RAM runs too
+  if(pc-0x20000000>=0x3ffc&&(pc<BASE||pc>=BASE+flsize)){printf("PC out of image %08x lr=%08x\n",pc,R[14]);faults++;exit(4);}
   for(int i=0;i<nbp;i++)if(pc==bps[i])printf("BP %08x r0=%x r1=%x r2=%x r3=%x r4=%x r5=%x lr=%08x t=%.1f\n",pc,R[0],R[1],R[2],R[3],R[4],R[5],R[14],cyc/72000.0);
-  u32 h=fl[pc-0x08000000]|fl[pc-0x08000000+1]<<8;bool ex=1;inIT=0;
+  u32 h=pm[0]|pm[1]<<8;bool ex=1;inIT=0;
   if(itst){inIT=1;ex=cond(itst>>4);if((itst&7)==0)itst=0;else itst=(itst&0xe0)|((itst<<1)&0x1f);}
   cyc++;ninst++;
-  if((h>>11)>=0x1d){u32 l=fl[pc-0x08000000+2]|fl[pc-0x08000000+3]<<8;R[15]=pc+4;if(ex)t32(h,l);}
+  if((h>>11)>=0x1d){u32 l=pm[2]|pm[3]<<8;R[15]=pc+4;if(ex)t32(h,l);}
   else{R[15]=pc+2;if(ex)t16(h);}
   if(R[13]<minsp)minsp=R[13];
 }

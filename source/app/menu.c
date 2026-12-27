@@ -62,7 +62,7 @@ static const char Menu[] =
 	"Scan resumes\0"
 	"Scan delay\0"
 	"Scan direction\0"
-	"Scan blinks\0"
+	"Scan lamp\0"
 	"Dual display\0"
 	"Weather alert\0"
 	"Busy lock\0"
@@ -515,7 +515,7 @@ void MENU_AcceptSetting(void)
 		break;
 
 	case MENU_SCAN_BLINK:
-		gExtendedSettings.ScanBlink = gSettingIndex;
+		gExtendedSettings.ScanDark = !gSettingIndex;
 		SETTINGS_SaveGlobals();
 		break;
 
@@ -929,7 +929,7 @@ void MENU_DrawSetting(void)
 		break;
 	
 	case MENU_SCAN_BLINK:
-		gSettingIndex = gExtendedSettings.ScanBlink;
+		gSettingIndex = !gExtendedSettings.ScanDark;
 		UI_DrawToggle();
 		break;
 
