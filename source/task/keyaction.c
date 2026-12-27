@@ -208,8 +208,10 @@ void KeypressAction(uint8_t Action) {
 						RADIO_Tune(gSettings.CurrentVfo);
 						gIdleMode = IDLE_MODE_DUAL_STANDBY;
 					}
-					gFmList |= Action == ACTION_FM_STATIONS;
 					FM_Play();
+					if (Action == ACTION_FM_STATIONS && !gFmList) {
+						FM_ToggleList();
+					}
 				} else {
 					FM_Disable(FM_MODE_OFF);
 				}

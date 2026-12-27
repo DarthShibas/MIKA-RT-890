@@ -196,7 +196,7 @@ void MAIN_KeyHandler(KEY_t Key)
 				}
 			} else if (gFM_Mode == FM_MODE_PLAY) {
 				if (gFmList) {
-					FM_NextPreset(Key == KEY_UP ? FM_BACK : FM_FORWARD);
+					FM_NextPreset(Key == KEY_UP ? FM_FORWARD : FM_BACK);
 				} else {
 					CHANNELS_NextFM(Key);
 				}

@@ -2,6 +2,15 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.4
+
+- **The FM station list is on the FM screen now**, as on the other radios, instead of a page of its own. `#` goes from the frequency to the list and
+  back. The number, like 2/6, is at the top right, and the name under the frequency
+- **UP is the next station**, DOWN the one before
+- **Repaired:** with all 40 stations saved, going back past the first one could land on a wrong station
+- **FIRMWARE UPDATE** instead of UPDATE MODE, with the same look as PC LINK and as on the RT-752
+- Tried in an emulator, not on a real radio yet
+
 ## v3.3
 
 - **The start picture is the Shiba Inu** of the new icon, in place of the fox: in the themes Default, Sunset, Shiba Inu, Night Red and Night

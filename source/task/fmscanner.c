@@ -33,7 +33,7 @@ void Task_CheckScannerFM(void)
 	SCHEDULER_ClearTask(TASK_FM_SCANNER);
 
 	if (gFM_Mode == FM_MODE_PLAY) {
-		if (!(++n & 7) && gScreenMode == SCREEN_MAIN && !gFmList) {
+		if (!(++n & 7) && gScreenMode == SCREEN_MAIN) {
 			FM_DrawSignal();
 		}
 		return;

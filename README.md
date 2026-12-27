@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.3 for the Radtel RT-890
+# MIKA v3.4 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -8,14 +8,14 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 > **New versions are tested in an emulator before they are published.** Use at your own risk and make the full backup first.
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
 
-![Start picture, main screen, spectrum, weather radio, FM stations, FM radio, power and menu](images/screens.png)
+![Start picture, main screen, spectrum, weather radio, FM radio, PC LINK, power and menu](images/screens.png)
 
 ## Highlights
 
 - **Twelve themes**, each with its own start picture and your start-up text under it. The night themes show nothing but red or green
   on black, flashlight included
 - **Spectrum** of one whole band at a time. UP and DOWN go from signal to signal, not to noise, and play what is there
-- **FM broadcast** with 40 stations with names and a signal meter
+- **FM broadcast** with 40 stations with names, a signal meter and a dial. `#` goes from the frequency to the station list
 - **Weather radio** for the seven US channels, and an alert that opens for the 1050 Hz tone only
 - **AM, LSB and USB** receive
 - The side that receives turns green, the one that transmits red, with a signal meter and a live microphone meter
@@ -36,10 +36,14 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.3
+## New in v3.4
 
-- **The start picture is the Shiba Inu** of the new icon, in place of the fox: in the themes Default, Sunset, Shiba Inu, Night Red and Night
-  Green. The other themes keep their own pictures
+- **The FM station list is on the FM screen now**, as on the other radios, instead of a page of its own. `#` goes from the frequency to the list and
+  back. The number, like 2/6, is at the top right, and the name under the frequency
+- **UP is the next station**, DOWN the one before
+- **Repaired:** with all 40 stations saved, going back past the first one could land on a wrong station
+- **FIRMWARE UPDATE** instead of UPDATE MODE, with the same look as PC LINK and as on the RT-752
+- Tried in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -47,9 +51,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 
 1. Get [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) for the Mac and choose **Radtel RT-890**.
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
-3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says UPDATE MODE and the green lamp is on.
+3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.3**. Menu 83 should then say **MIKA V3.3**.
+4. Choose **Install MIKA v3.4**. Menu 83 should then say **MIKA V3.3**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.
@@ -76,7 +80,7 @@ These are the standard ones. Menus 63 to 80 and the Buttons page of KITSUNE CPS 
 of a signal, MENU takes it along, EXIT leaves.
 
 **In the FM radio:** UP and DOWN tune by 0.1 MHz, or go through the list; held, they look for a station. `*` the next one up, `#` list
-or frequency, MENU saves or removes, digits type a frequency, EXIT or hold 0 leaves.
+or frequency (in the list, its number is at the top right), MENU saves or removes, digits type a frequency, EXIT or hold 0 leaves.
 
 All settings are in the radio's menu and in KITSUNE CPS, with the same names.
 

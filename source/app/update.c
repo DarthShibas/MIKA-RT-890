@@ -121,7 +121,7 @@ void UPDATE_Check(void)
 		DELAY_WaitMS(1);
 	}
 	SCREEN_TurnOn();
-	UI_DrawString(36, 56, "UPDATE MODE", 11);
+	UI_DrawLink(true);
 	gpio_bits_set(GPIOA, BOARD_GPIOA_LED_GREEN);
 	__disable_irq();
 	Run();

@@ -43,7 +43,7 @@ bool FM_CheckSignal(void);
 bool FM_GetPresetName(char *pName);
 enum {
 	FM_FORWARD = 1,
-	FM_BACK = 29,	// of 30
+	FM_BACK = 39,	// of 40
 };
 void FM_NextPreset(uint8_t Way);
 bool FM_TogglePreset(void);
@@ -54,7 +54,7 @@ void FM_ToggleList(void);
 void FM_Seek(bool bUp);
 void FM_Step(bool bUp);
 void FM_SeekStep(void);
-void FM_DrawList(void);
+uint8_t FM_GetPlace(uint8_t *pAll);
 
 #endif
 

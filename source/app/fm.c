@@ -281,44 +281,38 @@ void FM_NextPreset(uint8_t Way)
 	UI_DrawFMFrequency(gSettings.FmFrequency);
 }
 
-// Memory and frequency mode, as # does with channels
+// Memory and frequency mode, as # does with channels. Without a station in the list it stays with the frequency
 void FM_ToggleList(void)
 {
 	Preset_t Preset;
 
 	gInputBoxWriteIndex = 0;
-	gFmList = !gFmList;
+	gFmList = !gFmList && Step(PRESETS - 1, FM_FORWARD, &Preset) != PRESETS;
 	UI_Repaint();
 	if (gFmList && FindPreset(&Preset) == PRESETS) {
 		FM_NextPreset(FM_FORWARD);
 	}
 }
 
-// Memory mode: like in the menu the middle row is the chosen one
-void FM_DrawList(void)
+// Which of the stored stations it is, and how many there are
+uint8_t FM_GetPlace(uint8_t *pAll)
 {
 	Preset_t Preset;
 	const uint8_t Now = FindPreset(&Preset);
+	uint8_t Place = 0;
 	uint8_t i;
 
-	for (i = 0; i < 3; i++) {
-		uint8_t Index = Now;
-
-		if (i != 1 && Now < PRESETS) {
-			Index = Step(Now, i ? FM_FORWARD : FM_BACK, &Preset);
+	*pAll = 0;
+	for (i = 0; i < PRESETS; i++) {
+		if (LoadPreset(i, &Preset)) {
+			++*pAll;
+			if (i <= Now && Now < PRESETS) {
+				Place++;
+			}
 		}
-		if (Index == PRESETS || (i != 1 && Index == Now)) {
-			memcpy(Preset.Name, i == 1 ? "MENU = add" : "          ", sizeof(Preset.Name));
-			memset(gShortString, ' ', 5);
-		} else {
-			LoadPreset(Index, &Preset);
-			UI_FormatFM(Preset.Frequency);
-		}
-		gColorForeground = i == 1 ? COLOR_YELLOW : gAccent;
-		UI_DrawString(116, 72 - (i * 24), gShortString, 5);
-		gColorForeground = COLOR_FOREGROUND;
-		UI_DrawString(24, 72 - (i * 24), Preset.Name, 10);
 	}
+
+	return Place;
 }
 
 // Take the station into the list, or out of it. True if it is in it now
@@ -342,11 +336,8 @@ bool FM_TogglePreset(void)
 		memset(&Preset, 0xFF, sizeof(Preset));
 	}
 	SETTINGS_WriteLists(LISTS_FM + (Index * sizeof(Preset)), &Preset, sizeof(Preset));
-	if (gFmList && !bAdd) {
-		FM_NextPreset(FM_FORWARD);
-	} else {
-		UI_DrawFMFrequency(gSettings.FmFrequency);
-	}
+	gFmList &= bAdd;
+	UI_DrawFMFrequency(gSettings.FmFrequency);
 
 	return bAdd;
 }
@@ -359,7 +350,7 @@ void FM_DrawSignal(void)
 
 	BK1080_ReadRegisters(0x0A, Values, 2);
 	for (i = 0; i < 9; i++) {
-		DISPLAY_Fill(112 + (i * 3), 113 + (i * 3), 50, 52 + i, Values[1] >= 15 + (i * 5) ? COLOR_GREEN : COLOR_GREY);
+		DISPLAY_Fill(112 + (i * 3), 113 + (i * 3), 54, 56 + i, Values[1] >= 15 + (i * 5) ? COLOR_GREEN : COLOR_GREY);
 	}
 }
 

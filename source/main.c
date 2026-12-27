@@ -69,7 +69,7 @@ static void ShowLink(void)
 	bShow = gScreenMode == SCREEN_NOAA || (gScreenMode == SCREEN_MAIN && !gReceptionMode && !gFlashlightMode);
 	if (bShow) {
 		SCREEN_TurnOn();
-		UI_DrawLink();
+		UI_DrawLink(false);
 	}
 	while (UART_IsRunning) {
 	}

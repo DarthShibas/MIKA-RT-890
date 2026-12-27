@@ -510,13 +510,31 @@ void UI_DrawDTMF(void)
 	gColorBackground = COLOR_BACKGROUND;
 }
 
-// The name it has in the preset list. (The chip has no RDS)
+// The name it has in the list, under the frequency, and in memory mode its place at the top right. (The chip has no RDS)
 static void UI_DrawFMName(void)
 {
 	char Name[10];
 	uint8_t Size;
 
-	DISPLAY_Fill(74, 158, 63, 81, COLOR_BACKGROUND);
+	DISPLAY_Fill(100, 158, 66, 81, COLOR_BACKGROUND);
+	if (gFmList) {
+		const uint8_t Place = FM_GetPlace(&Size);
+
+		Int2Ascii((Place * 1000U) + Size, 5);
+		gShortString[2] = '/';
+		gColorForeground = gAccent;
+		if (gShortString[0] == '0') {
+			gShortString[0] = ' ';
+		}
+		if (gShortString[3] == '0') {
+			gShortString[3] = gShortString[4];
+			gShortString[4] = ' ';
+			UI_DrawString(124, 80, gShortString, 4);
+		} else {
+			UI_DrawString(116, 80, gShortString, 5);
+		}
+	}
+	DISPLAY_Fill(20, 139, 22, 37, COLOR_BACKGROUND);
 	if (FM_GetPresetName(Name)) {
 		for (Size = 0; Size < 10 && Name[Size] >= ' ' && Name[Size] <= '~'; Size++) {
 		}
@@ -524,7 +542,7 @@ static void UI_DrawFMName(void)
 			Size--;
 		}
 		gColorForeground = COLOR_YELLOW;
-		UI_DrawString(156 - (Size * 8), 80, Name, Size);
+		UI_DrawString(80 - (Size * 4), 37, Name, Size);
 	}
 }
 
@@ -542,13 +560,9 @@ void UI_DrawFMFrequency(uint16_t Frequency)
 {
 	uint8_t i;
 
-	if (gFmList) {
-		FM_DrawList();
-		return;
-	}
 	UI_FormatFM(Frequency);
 	gColorForeground = COLOR_INK;
-	FONT_DrawBig(20, 26, gShortString, 5);
+	FONT_DrawBig(20, 38, gShortString, 5);
 	UI_DrawFMName();
 
 	// The dial: 88 to 108 MHz
@@ -564,16 +578,12 @@ void UI_DrawFMFrequency(uint16_t Frequency)
 
 void UI_DrawFM(void)
 {
-	THEME_Layout(gFmList ? LAYOUT_MENU : LAYOUT_PLAIN);
+	THEME_Layout(LAYOUT_PLAIN);
 	DISPLAY_Fill(0, 159, 0, 82, COLOR_BACKGROUND);
-	if (gFmList) {
-		UI_DrawSettingArrow(0);
-		return;
-	}
 	gColorForeground = gTitle;
 	UI_DrawString(8, 80, "FM Radio", 8);
 	gColorForeground = gAccent;
-	UI_DrawString(112, 46, "MHz", 3);
+	UI_DrawString(112, 52, "MHz", 3);
 }
 
 
@@ -621,14 +631,14 @@ void UI_DrawSomething(void)
 }
 
 
-void UI_DrawLink(void)
+void UI_DrawLink(bool bUpdate)
 {
 	THEME_Layout(LAYOUT_BOOT);
 	DISPLAY_Fill(0, 159, 0, 96, COLOR_BACKGROUND);
 	gColorForeground = gAccent;
-	UI_DrawString(52, 66, "PC LINK", 7);
+	UI_DrawString(bUpdate ? 20 : 52, 66, bUpdate ? "FIRMWARE UPDATE" : "PC LINK", bUpdate ? 15 : 7);
 	gColorForeground = COLOR_FOREGROUND;
-	UI_DrawString(4, 42, "Reading and writing", 19);
+	UI_DrawString(bUpdate ? 16 : 4, 42, bUpdate ? "Don't switch off" : "Reading and writing", bUpdate ? 16 : 19);
 }
 
 void UI_DrawSky(void)
@@ -674,7 +684,7 @@ void UI_DrawDecimal(const char *pInput)
 	}
 	String[4] = String[3];
 	String[3] = '.';
-	FONT_DrawBig(20, 26, String, 5);
+	FONT_DrawBig(20, 38, String, 5);
 }
 
 void UI_DrawMenuPosition(const char *pString)
