@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.5 for the Radtel RT-890
+# MIKA v3.6 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -36,12 +36,12 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.5
+## New in v3.6
 
-- **FM screen repaired:** the big frequency covered the bottom of the words "FM Radio" and of the station's number. Everything has its own place now
-- **No flicker while scanning:** the line with the scan list, like SCAN: ALL, was wiped and written again at every channel. It stands still now, and
-  so do the small FM, L/M/H and W/N marks beside it
-- Tried in an emulator, not on a real radio yet
+- **Low on 70 cm is weaker**, to come closer to 1 W. On one radio it gave 1.68 W. The new level lies between 0.4 and 1.4 W and
+  isn't measured yet
+- GMRS channels 8 to 14 are measured now: 0.45 W on 467.5625 MHz, under the half watt the FCC allows. Nothing changed there, nor on 2 m,
+  nor on medium and high
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -51,7 +51,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.5**. Menu 83 should then say **MIKA V3.5**.
+4. Choose **Install MIKA v3.6**. Menu 83 should then say **MIKA V3.6**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.
@@ -89,8 +89,8 @@ All settings are in the radio's menu and in KITSUNE CPS, with the same names.
 | 2 m | **1.1 W** | **2.5 W** | **4.5 W** |
 | 70 cm | 1 W | **2.8 W** | **3.7 W** |
 
-Bold is measured on one radio. Low on 70 cm lies between two measured levels, 0.4 and 1.36 W. GMRS channels 8 to 14 (467.5625 to
-467.7125 MHz) always transmit narrow with about 0.4 W, as the FCC's rules ask.
+Bold is measured on one radio. Low on 70 cm lies between two measured levels, 0.4 and 1.4 W. GMRS channels 8 to 14 (467.5625 to
+467.7125 MHz) always transmit narrow, with **0.45 W** measured, because the FCC's rules allow half a watt there.
 
 ## When it transmits
 

@@ -2,6 +2,13 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.6
+
+- **Low on 70 cm is weaker**, to come closer to 1 W. On one radio it gave 1.68 W. The new level lies between 0.4 and 1.4 W and
+  isn't measured yet
+- GMRS channels 8 to 14 are measured now: 0.45 W on 467.5625 MHz, under the half watt the FCC allows. Nothing changed there, nor on 2 m,
+  nor on medium and high
+
 ## v3.5
 
 - **FM screen repaired:** the big frequency covered the bottom of the words "FM Radio" and of the station's number. Everything has its own place now
