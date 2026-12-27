@@ -16,6 +16,7 @@
 
 #include "app/css.h"
 #include "app/radio.h"
+#include "app/uart.h"
 #include "driver/audio.h"
 #include "driver/beep.h"
 #include "driver/bk4819.h"
@@ -231,6 +232,12 @@ static void MuteCtcssScan(void)
 	}
 }
 
+// PTT, or a computer at the cable: the main loop answers it
+static bool IsAborted(void)
+{
+	return UART_IsRunning || !gpio_input_data_bit_read(GPIOB, BOARD_GPIOB_KEY_PTT);
+}
+
 static void DETECTOR_Loop(void)
 {
 	bool bCtdcScan;
@@ -284,9 +291,9 @@ static void DETECTOR_Loop(void)
 				Key = KEY_CurrentKey;
 			}
 			KEY_CurrentKey = Key;
-		} while ((!bScan || !BK4819_CheckSquelchLink()) && !bLeave && gpio_input_data_bit_read(GPIOB, BOARD_GPIOB_KEY_PTT));
+		} while ((!bScan || !BK4819_CheckSquelchLink()) && !bLeave && !IsAborted());
 
-		if (bLeave || !gpio_input_data_bit_read(GPIOB, BOARD_GPIOB_KEY_PTT)) {
+		if (bLeave || IsAborted()) {
 			gPttPressed = true;
 			KEY_SideKeyLongPressed = false;
 			KEY_KeyCounter = 0;
@@ -302,7 +309,7 @@ static void DETECTOR_Loop(void)
 		Key = KEY_CurrentKey;
 		while (1) {
 			KEY_CurrentKey = Key;
-			if (!gpio_input_data_bit_read(GPIOB, BOARD_GPIOB_KEY_PTT)) {
+			if (IsAborted()) {
 				gPttPressed = true;
 				KEY_SideKeyLongPressed = false;
 				KEY_KeyCounter = 0;

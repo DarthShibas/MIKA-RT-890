@@ -30,15 +30,6 @@
 #include "radio/scheduler.h"
 #include "ui/gfx.h"
 
-static void EnableIRQ(bool bEnable, IRQn_Type Irq, uint32_t Priority)
-{
-	if (bEnable) {
-		nvic_irq_enable(Irq, Priority, Priority);
-	} else {
-		nvic_irq_disable(Irq);
-	}
-}
-
 static void InitGPIO(void)
 {
 	gpio_init_type init;
@@ -162,7 +153,11 @@ void HARDWARE_Init(void)
 	UART_Init(115200);
 	BATTERY_Init();
 	PWM_Init();
-	HARDWARE_EnableInterrupts(true);
+	NVIC_SetPriority(TMR1_BRK_OVF_TRG_HALL_IRQn, 1);	// the cable comes first, with 0
+	NVIC_SetPriority(TMR6_GLOBAL_IRQn, 2);
+	NVIC_EnableIRQ(USART1_IRQn);
+	NVIC_EnableIRQ(TMR1_BRK_OVF_TRG_HALL_IRQn);
+	NVIC_EnableIRQ(TMR6_GLOBAL_IRQn);
 
 	while (gBatteryVoltage < 60) {
 		gBatteryVoltage = BATTERY_GetVoltage();
@@ -193,9 +188,13 @@ void HARDWARE_Reboot(void)
 	NVIC_SystemReset();
 }
 
-void HARDWARE_EnableInterrupts(bool bEnable)
+// The voice reads the flash memory from its interrupt, so that one has to wait while something else does. The other two never
+// wait: a byte from the cable would be lost
+void __attribute__((noinline)) HARDWARE_EnableInterrupts(bool bEnable)
 {
-	EnableIRQ(bEnable, TMR1_BRK_OVF_TRG_HALL_IRQn, 1);
-	EnableIRQ(bEnable, USART1_IRQn, 0);
-	EnableIRQ(bEnable, TMR6_GLOBAL_IRQn, 2);
+	if (bEnable) {
+		NVIC_EnableIRQ(TMR6_GLOBAL_IRQn);
+	} else {
+		NVIC_DisableIRQ(TMR6_GLOBAL_IRQn);
+	}
 }

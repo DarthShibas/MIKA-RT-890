@@ -21,7 +21,6 @@
 static void usart_reset_ex(usart_type *uart, uint32_t baudrate)
 {
 	crm_clocks_freq_type info;
-	uint32_t high, low;
 
 	uart->ctrl2_bit.stopbn = USART_STOP_1_BIT;
 	uart->ctrl1_bit.ren = TRUE;
@@ -38,19 +37,7 @@ static void usart_reset_ex(usart_type *uart, uint32_t baudrate)
 		info.apb2_freq = info.apb1_freq;
 	}
 
-	baudrate = (uint32_t)((((uint64_t)info.apb2_freq * 1000U) / 16U) / baudrate);
-	high = baudrate / 1000U;
-	low = (baudrate - (1000U * high)) * 16;
-	if ((low % 1000U) < 500U) {
-		low /= 1000U;
-	} else {
-		low = (low / 1000U) + 1;
-		if (low >= 16) {
-			low = 0;
-			high++;
-		}
-	}
-	uart->baudr_bit.div = (high << 4) | low;
+	uart->baudr_bit.div = (info.apb2_freq + (baudrate / 2U)) / baudrate;
 }
 
 //

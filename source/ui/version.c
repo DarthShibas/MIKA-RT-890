@@ -23,7 +23,7 @@ void UI_DrawVersion(void)
 {
 	UI_DrawArt(100, 4, 96);
 	gColorForeground = gTitle;
-	UI_DrawString(8, 50, "MIKA " MIKA_VERSION, 9);
+	UI_DrawString(8, 50, "MIKA " MIKA_VERSION, sizeof("MIKA " MIKA_VERSION) - 1);
 	gColorForeground = COLOR_GREY;
 	UI_DrawSmallString(8, 20, "RADTEL RT-890", 13);
 	UI_DrawSmallString(8, 8, "FREE SOFTWARE", 13);

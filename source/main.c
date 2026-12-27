@@ -58,7 +58,7 @@ extern const uint8_t StackVector[];
 
 void Main(void) __attribute__((noreturn));
 
-// While a computer reads or writes the memory. The work itself is done by the interrupt, see app/uart.c
+// While a computer reads or writes the memory. See app/uart.c
 static void ShowLink(void)
 {
 	bool bShow;
@@ -72,6 +72,7 @@ static void ShowLink(void)
 		UI_DrawLink(false);
 	}
 	while (UART_IsRunning) {
+		UART_Poll();
 	}
 	if (gScreenMode == SCREEN_NOAA) {
 		UI_DrawSky();

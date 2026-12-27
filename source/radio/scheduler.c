@@ -142,7 +142,10 @@ void HandlerTMR1_BRK_OVF_TRG_HALL(void)
 	if (UART_Timer) {
 		UART_Timer--;
 	} else {
-		if (UART_IsRunning) {
+		if (UART_IsRunning && !UART_IsPending) {
+			if (UART_IsFlashing) {	// the cable came off while writing
+				HARDWARE_Reboot();
+			}
 			UART_IsRunning = false;
 			gpio_bits_reset(GPIOA, BOARD_GPIOA_LED_RED | BOARD_GPIOA_LED_GREEN);
 		}

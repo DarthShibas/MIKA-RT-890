@@ -2,6 +2,15 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.10
+
+- **Repaired: writing from the computer could break off** with "The radio didn't confirm a block". It happened on a real radio with v3.9. If more
+  than a second went by between reading and writing, the radio lost bytes while it drew the PC LINK screen again. Nothing holds up the cable now
+- A byte lost on the way no longer spoils the write: the radio takes the same block again
+- If the cable comes off while writing, the radio starts again after about a minute
+- 443.1 MHz on low measured 0.81 W on one radio
+- Tried in an emulator that loses bytes the same way: v3.9 failed there with the same message, v3.10 wrote every time. Not on a real radio yet
+
 ## v3.9
 
 - **FM radio:** the name of a station is whole again. The dial covered the bottom of letters like g and y, and its needle touched them

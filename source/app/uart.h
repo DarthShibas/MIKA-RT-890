@@ -23,6 +23,10 @@
 extern volatile uint16_t UART_Timer;
 extern volatile uint8_t UART_Gap;
 extern volatile bool UART_IsRunning;
+extern volatile bool UART_IsPending;
+extern bool UART_IsFlashing;
+
+void UART_Poll(void);
 
 #endif
 
