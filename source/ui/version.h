@@ -17,7 +17,7 @@
 #ifndef UI_VERSION_H
 #define UI_VERSION_H
 
-#define MIKA_VERSION "V3.11"
+#define MIKA_VERSION "V3.12"
 
 void UI_DrawVersion(void);
 

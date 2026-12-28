@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.11 for the Radtel RT-890
+# MIKA v3.12 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -42,11 +42,11 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.11
+## New in v3.12
 
-- **The green flash every 5 seconds in standby can be switched off:** menu 84, Standby lamp, or Settings in KITSUNE CPS 2.50. It is on as standard,
-  as before. No other menu got another number
-- Works on a real radio: the lamp stays off, and channels are read, changed and written with KITSUNE CPS 2.51
+- **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is about 1.8 W now by calculation, not measured yet.
+  Low, High, 2 m and GMRS channels 8 to 14 are as before
+- Tried in an emulator, which shows what the transmitter is set to, but no watts
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -56,7 +56,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.11**. Menu 83 should then say **MIKA V3.11**.
+4. Choose **Install MIKA v3.12**. Menu 83 should then say **MIKA V3.12**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.
@@ -94,12 +94,11 @@ All settings are in the radio's menu and in KITSUNE CPS, with the same names.
 | | Low | Medium | High |
 |---|---|---|---|
 | 2 m | **1.1 W** | **2.5 W** | **4.5 W** |
-| 70 cm | **1.1 W** | **2.8 W** | **3.7 W** |
+| 70 cm | **1.1 W** | 1.8 W | **3.7 W** |
 
-Bold is measured on one radio, on 146.52 and 446 MHz. Low on 70 cm also gave 1.41 W on 430, 1.11 W on 440,
-0.81 W on 443.1 and 1.01 W on 449 MHz.
-GMRS channels 8 to 14 (467.5625 to 467.7125 MHz) always transmit narrow, with **0.45 W** measured, because the FCC's rules allow half
-a watt there.
+Bold is measured on one radio, on 146.52 and 446 MHz. Low on 70 cm also gave 1.41 W on 430, 1.11 W on 440, 0.81 W on 443.1 and
+1.01 W on 449 MHz. Medium on 70 cm is calculated: its level lies between two measured ones, 1.4 and 2.8 W. GMRS channels 8 to 14
+(467.5625 to 467.7125 MHz) always transmit narrow, with **0.45 W** measured, because the FCC's rules allow half a watt there.
 
 ## When it transmits
 

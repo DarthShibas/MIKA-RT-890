@@ -2,6 +2,12 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.12
+
+- **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is about 1.8 W now by calculation, not measured yet.
+  Low, High, 2 m and GMRS channels 8 to 14 are as before
+- Tried in an emulator, which shows what the transmitter is set to, but no watts
+
 ## v3.11
 
 - **The green flash every 5 seconds in standby can be switched off:** menu 84, Standby lamp, or Settings in KITSUNE CPS 2.50. It is on as standard,

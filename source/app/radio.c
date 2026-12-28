@@ -140,17 +140,18 @@ static bool TuneTX(bool bUseMic)
 	}
 
 	const uint32_t Frequency = gVfoInfo[gCurrentVfo].Frequency;
-	// The same three on every MIKA and KITSUNE radio: low 1 W, medium 2.5 W, high what the radio has.
-	// Measured: low 1.1 W on 2 m (the factory's low power at gain level 5); medium 2.5 and 2.8 W (the factory's low power, full
-	// gain); high 4.5 and 3.7 W. On 70 cm the bias is only 1 or 2 there, so the gain has to do it, and the radio gives more at the
-	// low end: 042 (level 6) 1.41 W on 430, 1.11 on 440, 0.82 on 442.9 and 0.4 on 446; 052 (level 7) 2.03 W on 440, 1.75 on
-	// 443.1, 1.10 on 446 and 1.01 on 449. So level 6 below 444.5 MHz
+	// The same three on every MIKA and KITSUNE radio: low 1 W, medium half of high, high what the radio has.
+	// Measured on 2 m: low 1.1 W (the factory's low power at gain level 5), medium 2.5 W (the same at full gain), high 4.5 W.
+	// On 70 cm high is 3.7 W. The bias of the factory's low power is only 1 or 2 there, so the gain has to do it, and the radio
+	// gives more at the low end: 042 (level 6) 1.41 W on 430, 1.11 on 440, 0.82 on 442.9 and 0.4 on 446; 052 (level 7) 2.03 W
+	// on 440, 1.75 on 443.1, 1.10 on 446 and 1.01 on 449; 053 1.4 to 1.7 W on 446. So low is level 6 below 444.5 MHz and 7
+	// above, and medium one more: 052 is 2 W at the low end, 054 (level 8) about 1.8 W above, which isn't measured yet
 	const uint8_t Power = CHANNELS_GetPower(gMainVfo);
 	uint8_t Bias = Power == POWER_HIGH ? gTxPowerLevelHigh : gTxPowerLevelLow;
 	uint8_t Level = Power != POWER_LOW ? 9 : 5;
 
-	if (Power == POWER_LOW && Frequency > 24000000) {
-		Level = Frequency < 44450000 ? 6 : 7;
+	if (Power != POWER_HIGH && Frequency > 24000000) {
+		Level = (Frequency < 44450000 ? 6 : 7) + (Power == POWER_MED);
 	}
 
 	// GMRS 8 to 14: at most half a watt, and narrow. Level 6 measured 0.4 W
