@@ -98,10 +98,9 @@ void CHANNELS_SetPower(ChannelInfo_t *pInfo, uint8_t Power)
 uint16_t gFreeChannelsCount;
 uint8_t gZonesUsed;
 
-// The zone chosen counts for A and B
-static bool InZone(const ChannelInfo_t *pInfo)
+bool CHANNELS_InZone(uint8_t Vfo)
 {
-	return gExtendedSettings.AllChannels || ((pInfo->Zones >> gExtendedSettings.Zone) & 1);
+	return (((gVfoState[Vfo].Zones << 1) | 1) >> gSettings.Zone[Vfo]) & 1;	// 0 is all channels
 }
 
 // To the next channel in the zone, for a scan to the next one marked for it. False: there is none, and nothing changes
@@ -112,7 +111,7 @@ static bool Step(uint8_t Vfo, uint8_t Key, bool bScan)
 
 	for (i = 0; i < 999; i++) {	// the one it is on comes last
 		Channel = (Channel + (Key == KEY_UP ? 1 : 998)) % 999;
-		if (!CHANNELS_LoadChannel(Channel, Vfo) && InZone(&gVfoState[Vfo]) && (!bScan || gVfoState[Vfo].ScanAdd)) {
+		if (!CHANNELS_LoadChannel(Channel, Vfo) && CHANNELS_InZone(Vfo) && (!bScan || gVfoState[Vfo].ScanAdd)) {
 			gSettings.VfoChNo[Vfo] = Channel;
 			return true;
 		}
@@ -309,12 +308,12 @@ void CHANNELS_LoadWorkModeVfo(uint8_t Vfo)
 	const uint16_t Channel = gSettings.VfoChNo[Vfo];
 	const bool bGone = CHANNELS_LoadChannel(Channel, Vfo);
 
-	if (bGone || !InZone(&gVfoState[Vfo])) {
+	if (bGone || !CHANNELS_InZone(Vfo)) {
 		if (!bGone) {
 			gSettings.VfoChNo[Vfo] = 998;
 		}
 		if (!Step(Vfo, KEY_UP, false)) {	// an empty zone isn't kept
-			gExtendedSettings.AllChannels = 1;
+			gSettings.Zone[Vfo] = 0;
 			gSettings.VfoChNo[Vfo] = Channel + 998;
 			Step(Vfo, KEY_UP, false);
 		}

@@ -1,16 +1,16 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.14 for the Radtel RT-890
+# MIKA v3.15 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 **This is a personal project.** Anyone is welcome to use it, at their own risk.
 
-> **v3.13 runs on a real radio; the zones of v3.14 have only been tried in an emulator so far.** Tested on a real radio with v3.5
-> to v3.13: power with a watt meter, audio, a repeater, tone squelch, what must not transmit, scanning, FM radio, the standby
-> lamp, and reading and writing with KITSUNE CPS. The weather alert was tried in an emulator only. Use at your own risk and make
-> the full backup first.
+> **v3.14 runs on a real radio; a zone each for A and B, new in v3.15, has only been tried in an emulator so far.** Tested on a
+> real radio with v3.5 to v3.13: power with a watt meter, audio, a repeater, tone squelch, what must not transmit, scanning, FM
+> radio, the standby lamp, and reading and writing with KITSUNE CPS. The weather alert was tried in an emulator only. Use at your
+> own risk and make the full backup first.
 >
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
 
@@ -21,7 +21,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - **Twelve themes**, each with its own start picture and your start-up text under it. The night themes show nothing but red or green
   on black, flashlight included
 - **Spectrum** of one whole band at a time. UP and DOWN go from signal to signal, not to noise, and play what is there
-- **Eight zones** with names. A and B show which one their channel is in, and UP, DOWN and the scan stay inside the one you choose
+- **Eight zones** with names. A and B each have their own, such as Local and SHTF, and show its name. UP, DOWN and the scan stay inside it
 - **FM broadcast** with 40 stations with names, a signal meter and a dial. `#` goes from the frequency to the station list
 - **Weather radio** for the seven US channels, and an alert that opens for the 1050 Hz tone only
 - **AM, LSB and USB** receive
@@ -35,7 +35,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 - Spectrum bands: 10 m, 6 m, FM radio, aircraft, 2 m, EMERGENCY1 (150.8 to 156 MHz), EMERGENCY2 (156 to 162 MHz), weather, 1.25 m,
   70 cm, GMRS, 33 cm, 23 cm
-- A channel can be in no zone, one or several. The radio starts in the zone you chose last. Holding 1 while scanning goes to the next zone
+- A channel can be in no zone, one or several. The radio starts in the zones you chose last. Holding 1 while scanning goes to the next zone
 - Scanning takes only channels marked Scan; EXIT stays on the station you hear
 - PC LINK screen while a computer reads or writes
 - A very dim white-on-black standby screen when the backlight goes off (menu 32)
@@ -47,18 +47,14 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.14
+## New in v3.15
 
-- **Zones instead of scan lists.** Choose one, and UP, DOWN and the scan stay inside it, on A and on B. Before, only the scan went by the lists. All
-  channels is there as before, and typing a channel number always works
-- **A and B show their zone** by name, instead of the row of numbers: yellow when it is the one you chose, dimmer when it is another. "+1" means that the
-  channel is in one more
-- **Hold `*` to choose a zone.** If you have given held `*` something else yourself, that stays; it is menu 14 too. Showing the transmit frequency, which held `*` did before, can
-  be put on any button
-- Switched on, the radio starts in the zone you chose. One without channels isn't kept: the radio goes to All channels
-- Your scan lists are the zones now, with their names. Channels that were never put into a list counted as in all eight; now they are in none
-- Naming zones and adding a list such as SHTF 200 to one is easier with KITSUNE CPS 2.79
-- Tried in an emulator, with 200 channels in a zone and with the cable, not on a real radio yet
+- **A and B have a zone each,** such as Local on A and SHTF on B. Hold `*` or go to menu 14 for the zone of the side in use: the screen says Zone A or Zone B.
+  UP, DOWN and the scan stay in the zone of their side. After the update both start in the zone you had
+- **When you choose All, A or B says ALL CHANNELS.** Before, it still showed the name of a zone the channel is in
+- A plus behind the name means that the channel is in other zones too. The number behind it is gone
+- With KITSUNE CPS 2.84 the Settings page has a zone for each side
+- Tried in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -68,7 +64,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.14**. Menu 83 should then say **MIKA V3.14**.
+4. Choose **Install MIKA v3.15**. Menu 83 should then say **MIKA V3.15**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.
@@ -90,7 +86,7 @@ These are the standard ones. Menus 63 to 80 and the Buttons page of KITSUNE CPS 
 | MENU | Menu | One or two VFOs on the screen |
 | EXIT | Back; switch between A and B | DTMF code heard |
 | 0-9 | Digit | 0 FM broadcast, 1 scan, 2 switch A/B, 3 channels or VFO, 4 copy frequency, 5 weather, 6 power, 7 VOX, 8 reverse (repeater mode), 9 Night Red |
-| `*` | Scan | Zones |
+| `*` | Scan | Zone of the side in use |
 | `#` | Channels or VFO | Lock the keys |
 
 **In the spectrum:** UP and DOWN next signal, 2 and 5 band, 6 and 9 the level a signal must have, 3 mode, `#` filter width, 7 lets go

@@ -809,18 +809,18 @@ void UI_DrawScan(void)
 		UI_DrawSmallString(18, 86, " ", 1);
 	} else {
 		if (WORKMODE(gSettings.CurrentVfo)) {
-			UI_DrawSmallCharacter(18, 86, gExtendedSettings.AllChannels ? 'A' : '1' + gExtendedSettings.Zone);
+			UI_DrawSmallCharacter(18, 86, gSettings.Zone[gSettings.CurrentVfo] ? '0' + gSettings.Zone[gSettings.CurrentVfo] : 'A');
 		}
 	}
 }
 
-// The zone of the channel: the one that is chosen, or else its first one, dimmer, and how many more it is in. While scanning,
-// what is scanned. Small letters side by side cover all of the row, bar or text. Without clearing it first nothing flickers
+// The zone chosen for this side, and a plus if the channel is in others too. If it isn't in that one, because its number was typed:
+// its own first one, dimmer. While scanning, what is scanned. Small letters side by side cover all of the row, bar or text.
+// Without clearing it first nothing flickers
 void UI_DrawZone(uint8_t Vfo)
 {
 	const uint8_t Zones = gVfoState[Vfo].Zones;
-	uint8_t Zone = gExtendedSettings.AllChannels ? 8 : gExtendedSettings.Zone;
-	uint8_t More = 0;
+	uint8_t Zone = gSettings.Zone[Vfo];
 	char Line[18];
 	uint8_t i;
 
@@ -830,22 +830,19 @@ void UI_DrawZone(uint8_t Vfo)
 		memcpy(Line + 1, "SCAN:", 5);
 		SETTINGS_GetZoneName(Zone, Line + 7);
 	} else {
-		if (!((Zones >> Zone) & 1)) {
+		if (!CHANNELS_InZone(Vfo)) {
 			gColorForeground = THEME_Mix(gRowBack[45 - (Vfo * 41)], COLOR_INK, 2, 3);
-			for (Zone = 0; Zone < 8 && !((Zones >> Zone) & 1); Zone++) {
+			for (Zone = 1; Zone < 9 && !((Zones >> (Zone - 1)) & 1); Zone++) {
 			}
+			Zone %= 9;
 		}
-		if (Zone < 8) {
+		if (Zone) {
 			SETTINGS_GetZoneName(Zone, Line + 1);
+			if (Zones != 1 << (Zone - 1)) {
+				Line[12] = '[';	// a plus
+			}
 		} else {
 			memcpy(Line + 1, "ALL CHANNELS", 12);
-		}
-		for (i = 0; i < 8; i++) {
-			More += i != Zone && ((Zones >> i) & 1);
-		}
-		if (More) {
-			Line[12] = '[';	// a plus
-			Line[13] = '0' + More;
 		}
 	}
 	for (i = 0; i < 18; i++) {

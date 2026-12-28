@@ -102,7 +102,7 @@ static void ShareSettings(void)
 static void FirstStart(void)
 {
 	memset(&gExtendedSettings, 0, sizeof(gExtendedSettings));
-	gExtendedSettings.AllChannels = 1;
+	gExtendedSettings.OldAll = 1;
 	gExtendedSettings.AmFixEnabled = 1;
 	gExtendedSettings.SqRSSIBase = 0x5E;
 	gExtendedSettings.SqNoiseBase = 0x44;
@@ -119,7 +119,6 @@ static void FirstStart(void)
 	gSettings.DisplayLabel = 1;
 	gSettings.DisplayVoltage = 1;
 	gSettings.TxPriority = 0;
-	gSettings.Unused6 = 0;
 	gSettings.Zoned = 0;
 	gSettings._0x3C = 0;
 }
@@ -196,9 +195,10 @@ void SETTINGS_LoadSettings(void)
 	if (!gExtendedSettings.Shared) {
 		ShareSettings();
 	}
-	if (!gSettings.Zoned) {	// unless the button had been given something else
-		gSettings.Zoned = 1;
-		if (gExtendedSettings.KeyShortcut[10] == ACTION_TX_FREQ) {
+	if (gSettings.Zoned != 3) {
+		gSettings.Zoned = 3;
+		gSettings.Zone[0] = gSettings.Zone[1] = gExtendedSettings.OldAll ? 0 : gExtendedSettings.OldZone + 1;
+		if (gExtendedSettings.KeyShortcut[10] == ACTION_TX_FREQ) {	// unless it had been given something else
 			gExtendedSettings.KeyShortcut[10] = ACTION_ZONES;
 		}
 		SETTINGS_SaveGlobals();
@@ -326,11 +326,11 @@ void SETTINGS_WriteLists(uint16_t Offset, const void *pBuffer, uint16_t Size)
 	SFLASH_Update(pBuffer, ADDRESS_LISTS + Offset, Size);
 }
 
-void SETTINGS_GetZoneName(uint8_t List, char *pName)
+void SETTINGS_GetZoneName(uint8_t Zone, char *pName)
 {
 	uint8_t i;
 
-	if (List < 8 && SETTINGS_ReadLists(LISTS_ZONES + (List * 10), pName, 10) && pName[0] > ' ' && pName[0] <= '~') {
+	if (Zone && SETTINGS_ReadLists(LISTS_ZONES + (Zone * 10) - 10, pName, 10) && pName[0] > ' ' && pName[0] <= '~') {
 		for (i = 0; i < 10; i++) {
 			if (pName[i] < ' ' || pName[i] > '~') {
 				pName[i] = ' ';
@@ -338,8 +338,8 @@ void SETTINGS_GetZoneName(uint8_t List, char *pName)
 		}
 		return;
 	}
-	memcpy(pName, List < 8 ? "Zone      " : "All       ", 10);
-	if (List < 8) {
-		pName[5] = '1' + List;
+	memcpy(pName, Zone ? "Zone      " : "All       ", 10);
+	if (Zone) {
+		pName[5] = '0' + Zone;
 	}
 }

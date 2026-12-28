@@ -72,14 +72,10 @@ void Task_Scanner(void) {
 // All, 1 to 8, all: only the zones that have channels to scan
 void SCANNER_NextZone(void)
 {
-	uint8_t List = gExtendedSettings.AllChannels ? 0 : gExtendedSettings.Zone + 1;
+	uint8_t *pZone = &gSettings.Zone[gSettings.CurrentVfo];
 
-	while (List < 8 && !((gZonesUsed >> List) & 1)) {
-		List++;
-	}
-	gExtendedSettings.AllChannels = List == 8;
-	if (List < 8) {
-		gExtendedSettings.Zone = List;
-	}
+	do {
+		*pZone = (*pZone + 1) % 9;
+	} while (*pZone && !((gZonesUsed >> (*pZone - 1)) & 1));
 	UI_DrawScan();
 }

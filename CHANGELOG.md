@@ -2,6 +2,15 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.15
+
+- **A and B have a zone each,** such as Local on A and SHTF on B. Hold `*` or go to menu 14 for the zone of the side in use: the screen says Zone A or Zone B.
+  UP, DOWN and the scan stay in the zone of their side. After the update both start in the zone you had
+- **When you choose All, A or B says ALL CHANNELS.** Before, it still showed the name of a zone the channel is in
+- A plus behind the name means that the channel is in other zones too. The number behind it is gone
+- With KITSUNE CPS 2.84 the Settings page has a zone for each side
+- Tried in an emulator, not on a real radio yet
+
 ## v3.14
 
 - **Zones instead of scan lists.** Choose one, and UP, DOWN and the scan stay inside it, on A and on B. Before, only the scan went by the lists. All
@@ -13,7 +22,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
 - Switched on, the radio starts in the zone you chose. One without channels isn't kept: the radio goes to All channels
 - Your scan lists are the zones now, with their names. Channels that were never put into a list counted as in all eight; now they are in none
 - Naming zones and adding a list such as SHTF 200 to one is easier with KITSUNE CPS 2.79
-- Tried in an emulator, with 200 channels in a zone and with the cable, not on a real radio yet
+- Tried in an emulator, with 200 channels in a zone and with the cable. Choosing a zone works on a real radio
 
 ## v3.13
 

@@ -471,7 +471,7 @@ void UI_DrawSettingZone(uint8_t Index)
 
 		SETTINGS_GetZoneName(List, gBigString);
 		UI_DrawSettingOptionEx(gBigString, 10, i);
-		gShortString[0] = List < 8 ? '1' + List : ' ';
+		gShortString[0] = List ? '0' + List : ' ';
 		UI_DrawString(140, 48 - (i * 24), gShortString, 1);
 	}
 }

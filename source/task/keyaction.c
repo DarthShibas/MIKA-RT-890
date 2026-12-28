@@ -275,10 +275,10 @@ void KeypressAction(uint8_t Action) {
 				break;
 
 			case ACTION_IN_ZONE:
-				if (WORKMODE(gSettings.CurrentVfo) && !gExtendedSettings.AllChannels) {
-					gVfoState[gSettings.CurrentVfo].Zones ^= (1 << gExtendedSettings.Zone);
+				if (WORKMODE(gSettings.CurrentVfo) && gSettings.Zone[gSettings.CurrentVfo]) {
+					gVfoState[gSettings.CurrentVfo].Zones ^= 1 << (gSettings.Zone[gSettings.CurrentVfo] - 1);
 					CHANNELS_SaveVfo();
-					UI_DrawDialogText(DIALOG_IN_ZONE, ((gVfoState[gSettings.CurrentVfo].Zones >> gExtendedSettings.Zone) & 1));
+					UI_DrawDialogText(DIALOG_IN_ZONE, CHANNELS_InZone(gSettings.CurrentVfo));
 				}
 				break;
 

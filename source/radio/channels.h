@@ -61,6 +61,9 @@ void CHANNELS_SetPower(ChannelInfo_t *pInfo, uint8_t Power);
 extern uint16_t gFreeChannelsCount;
 extern uint8_t gZonesUsed;	// a bit for each zone with a channel to scan
 
+// Is the channel of A or B in the zone chosen for that side?
+bool CHANNELS_InZone(uint8_t Vfo);
+
 // False if there is no channel to go to
 bool CHANNELS_NextChannelMr(uint8_t Key, bool bScan);
 #define NOAA_COUNT 7

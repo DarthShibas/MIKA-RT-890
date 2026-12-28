@@ -183,6 +183,12 @@ static void DrawMenu(uint8_t Index)
 	}
 }
 
+// The one chosen for the side in use, or else the first one
+static uint8_t ZoneToName(void)
+{
+	return gSettings.Zone[gSettings.CurrentVfo] ? gSettings.Zone[gSettings.CurrentVfo] : 1;
+}
+
 static void EnableTextEditor(void)
 {
 	gCursorCountdown = 500;
@@ -588,12 +594,9 @@ void MENU_AcceptSetting(void)
 		break;
 
 	case MENU_ZONE:
-		gExtendedSettings.AllChannels = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues == 8;
-		if (!gExtendedSettings.AllChannels) {
-			gExtendedSettings.Zone = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
-		}
+		gSettings.Zone[gSettings.CurrentVfo] = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
 		SETTINGS_SaveGlobals();
-		CHANNELS_LoadWorkMode();	// both sides follow
+		CHANNELS_LoadWorkMode();	// to a channel in it
 		RADIO_Retune();
 		break;
 
@@ -619,7 +622,7 @@ void MENU_AcceptSetting(void)
 		break;
 
 	case MENU_ZONE_NAME:
-		SETTINGS_WriteLists(LISTS_ZONES + (gExtendedSettings.Zone * 10), gBigString, 10);
+		SETTINGS_WriteLists(LISTS_ZONES + (ZoneToName() * 10) - 10, gBigString, 10);
 		break;
 
 	case MENU_BUSY_LOCK:
@@ -995,7 +998,8 @@ void MENU_DrawSetting(void)
 		break;
 
 	case MENU_ZONE:
-		gSettingCurrentValue = gExtendedSettings.AllChannels ? 8 : gExtendedSettings.Zone;
+		gSettingCurrentValue = gSettings.Zone[gSettings.CurrentVfo];
+		UI_DrawString(48, 74, gSettings.CurrentVfo ? "B" : "A", 1);	// whose zone it is
 		gSettingMaxValues = 9;
 		UI_DrawSettingZone(gSettingCurrentValue);
 		break;
@@ -1010,7 +1014,7 @@ void MENU_DrawSetting(void)
 	case MENU_IN_ZONE_8:
 		gSettingIndex = ((gVfoState[gSettings.CurrentVfo].Zones >> (gMenuIndex - MENU_IN_ZONE_1)) & 1);
 		UI_DrawToggle();
-		SETTINGS_GetZoneName(gMenuIndex - MENU_IN_ZONE_1, gBigString);
+		SETTINGS_GetZoneName(gMenuIndex - MENU_IN_ZONE_1 + 1, gBigString);
 		gColorForeground = gAccent;
 		UI_DrawString(72, 48, gBigString, 10);
 		gColorForeground = COLOR_FOREGROUND;
@@ -1054,9 +1058,9 @@ void MENU_DrawSetting(void)
 		EditSize = 10;
 		T9WritePos = 10;
 		if (gMenuIndex == MENU_ZONE_NAME) {
-			SETTINGS_GetZoneName(gExtendedSettings.Zone, gBigString);
+			SETTINGS_GetZoneName(ZoneToName(), gBigString);
 			gColorForeground = gAccent;
-			gShortString[0] = '1' + gExtendedSettings.Zone;
+			gShortString[0] = '0' + ZoneToName();
 			UI_DrawString(140, 48, gShortString, 1);
 			gColorForeground = COLOR_FOREGROUND;
 		} else {
@@ -1264,8 +1268,8 @@ void MENU_SettingKeyHandler(uint8_t Key)
 			}
 			if (gMenuIndex == MENU_ZONE) {
 				MENU_Close();	// to the channels in it
-				if (Key == KEY_MENU && gExtendedSettings.AllChannels && (gSettingCurrentValue + gSettingIndex) % 9 != 8) {
-					UI_DrawDialogText(DIALOG_ZONE_EMPTY, true);
+				if (Key == KEY_MENU && !gSettings.Zone[gSettings.CurrentVfo] && (gSettingCurrentValue + gSettingIndex) % 9) {
+					UI_DrawDialogText(DIALOG_NO_CH_AVAILABLE, true);
 				}
 			} else if (gMenuIndex == MENU_PERSONAL_ID
 					|| gMenuIndex == MENU_CH_NAME

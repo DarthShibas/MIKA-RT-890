@@ -87,14 +87,12 @@ typedef struct __attribute__((packed)) {
 	uint8_t Vox:1;
 	uint8_t TailTone:1;
 	uint8_t CurrentVfo:1;
-	uint8_t Unused6:1;	// a lock of other firmware, not used here
-	uint8_t Zoned:1;	// since V3.14: held * opens the zones, set once
+	uint8_t Zoned:2;	// 2: V3.14 has given held * the zones, 3: V3.15 has given A and B a zone each
 	// 0x15
 	uint8_t WelcomeX;
 	uint8_t WelcomeY;
 	uint16_t BorderColor;
-	uint8_t _0x19;
-	uint8_t _0x1A;
+	uint8_t Zone[2];	// of A and of B: 1 to 8, or 0 for all channels
 	uint8_t _0x1B;
 	uint8_t _0x1C;
 	uint8_t _0x1D;
@@ -160,11 +158,11 @@ typedef struct __attribute__((packed)) {
 	uint8_t AmFixEnabled: 1;
 	uint8_t Shared: 1;	// since V3.0: the settings all MIKA and KITSUNE radios share were set once
 	uint8_t StandbyDark: 1;	// the lamp doesn't flash every 5 seconds in standby. Up to V3.0: the lamp while scanning, off as standard
-	uint8_t Zone: 3;
+	uint8_t OldZone: 3;	// up to V3.14: one for A and B, 0 to 7
 	// 0x01 - 0x0E
 	uint8_t KeyShortcut[14];
 	// 0x0F
-	uint8_t AllChannels: 1;
+	uint8_t OldAll: 1;	// up to V3.14: no zone
 	uint8_t MicGainLevel: 6;
 	uint8_t ScanDark: 1;	// the lamp doesn't flash while scanning
 	// 0x10
@@ -221,8 +219,8 @@ void SETTINGS_FactoryReset(bool bAll);
 // False if there is nothing in them yet
 bool SETTINGS_ReadLists(uint16_t Offset, void *pBuffer, uint16_t Size);
 void SETTINGS_WriteLists(uint16_t Offset, const void *pBuffer, uint16_t Size);
-// The 10 characters shown for a zone, 8 for all channels
-void SETTINGS_GetZoneName(uint8_t List, char *pName);
+// The 10 characters shown for zone 1 to 8, or 0, all channels
+void SETTINGS_GetZoneName(uint8_t Zone, char *pName);
 void SETTINGS_SaveDeviceName(void);
 
 #endif
