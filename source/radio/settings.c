@@ -102,7 +102,7 @@ static void ShareSettings(void)
 static void FirstStart(void)
 {
 	memset(&gExtendedSettings, 0, sizeof(gExtendedSettings));
-	gExtendedSettings.ScanAll = 1;
+	gExtendedSettings.AllChannels = 1;
 	gExtendedSettings.AmFixEnabled = 1;
 	gExtendedSettings.SqRSSIBase = 0x5E;
 	gExtendedSettings.SqNoiseBase = 0x44;
@@ -120,7 +120,7 @@ static void FirstStart(void)
 	gSettings.DisplayVoltage = 1;
 	gSettings.TxPriority = 0;
 	gSettings.Unused6 = 0;
-	gSettings.Unused7 = 0;
+	gSettings.Zoned = 0;
 	gSettings._0x3C = 0;
 }
 
@@ -196,6 +196,13 @@ void SETTINGS_LoadSettings(void)
 	if (!gExtendedSettings.Shared) {
 		ShareSettings();
 	}
+	if (!gSettings.Zoned) {	// unless the button had been given something else
+		gSettings.Zoned = 1;
+		if (gExtendedSettings.KeyShortcut[10] == ACTION_TX_FREQ) {
+			gExtendedSettings.KeyShortcut[10] = ACTION_ZONES;
+		}
+		SETTINGS_SaveGlobals();
+	}
 	Tidy();
 
 	gFrequencyStep = FREQUENCY_GetStep(gSettings.FrequencyStep);
@@ -243,7 +250,7 @@ void SETTINGS_SaveState(void)
 	}
 	UI_DrawScan();
 	if (gScreenMode == SCREEN_MAIN && gFM_Mode < FM_MODE_PLAY) {
-		UI_DrawVfo(gSettings.CurrentVfo);	// without the name of the scan list
+		UI_DrawVfo(gSettings.CurrentVfo);	// without the word SCAN
 	}
 }
 
@@ -319,11 +326,11 @@ void SETTINGS_WriteLists(uint16_t Offset, const void *pBuffer, uint16_t Size)
 	SFLASH_Update(pBuffer, ADDRESS_LISTS + Offset, Size);
 }
 
-void SETTINGS_GetListName(uint8_t List, char *pName)
+void SETTINGS_GetZoneName(uint8_t List, char *pName)
 {
 	uint8_t i;
 
-	if (List < 8 && SETTINGS_ReadLists(LISTS_NAMES + (List * 10), pName, 10) && pName[0] > ' ' && pName[0] <= '~') {
+	if (List < 8 && SETTINGS_ReadLists(LISTS_ZONES + (List * 10), pName, 10) && pName[0] > ' ' && pName[0] <= '~') {
 		for (i = 0; i < 10; i++) {
 			if (pName[i] < ' ' || pName[i] > '~') {
 				pName[i] = ' ';
@@ -331,7 +338,7 @@ void SETTINGS_GetListName(uint8_t List, char *pName)
 		}
 		return;
 	}
-	memcpy(pName, List < 8 ? "List      " : "All       ", 10);
+	memcpy(pName, List < 8 ? "Zone      " : "All       ", 10);
 	if (List < 8) {
 		pName[5] = '1' + List;
 	}

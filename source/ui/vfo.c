@@ -40,7 +40,7 @@ static void DrawCard(uint8_t Vfo)
 	UI_DrawCss(pInfo->CodeType, pInfo->Code, gVfoState[Vfo].Encrypt, gVfoState[Vfo].bMuteEnabled, Vfo);
 
 	if (WORKMODE(Vfo) && !bActive) {
-		UI_DrawScanLists(Vfo);
+		UI_DrawZone(Vfo);
 	} else {
 		UI_DrawVfoFrame(Vfo);
 	}

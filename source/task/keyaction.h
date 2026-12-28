@@ -39,7 +39,7 @@ enum {
 	ACTION_BACKLIGHT,
 	ACTION_FREQ_STEP,
 	ACTION_BEEP,
-	ACTION_TOGGLE_SCANLIST,		// add/remove current channel from current scanlist
+	ACTION_IN_ZONE,		// puts the channel into the zone, or takes it out
 	ACTION_DTMF_DECODE,
 	ACTION_DUAL_DISPLAY,
 	ACTION_TX_FREQ,
@@ -53,6 +53,7 @@ enum {
 	ACTION_BANDWIDTH,
 	ACTION_AB,
 	ACTION_VFO_MR,
+	ACTION_ZONES,
 	ACTIONS_COUNT,	// used to count the number of actions, keep this last
 };
 

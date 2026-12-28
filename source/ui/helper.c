@@ -14,6 +14,7 @@
  *     limitations under the License.
  */
 
+#include <string.h>
 #include "app/css.h"
 #include "app/fm.h"
 #include "app/menu.h"
@@ -808,38 +809,46 @@ void UI_DrawScan(void)
 		UI_DrawSmallString(18, 86, " ", 1);
 	} else {
 		if (WORKMODE(gSettings.CurrentVfo)) {
-			UI_DrawSmallCharacter(18, 86, gExtendedSettings.ScanAll ? 'A' : '1' + gExtendedSettings.CurrentScanList);
+			UI_DrawSmallCharacter(18, 86, gExtendedSettings.AllChannels ? 'A' : '1' + gExtendedSettings.Zone);
 		}
 	}
 }
 
-// Small letters side by side cover all of the row, bar or text. Without clearing it first nothing flickers while scanning
-void UI_DrawScanLists(uint8_t Vfo)
+// The zone of the channel: the one that is chosen, or else its first one, dimmer, and how many more it is in. While scanning,
+// what is scanned. Small letters side by side cover all of the row, bar or text. Without clearing it first nothing flickers
+void UI_DrawZone(uint8_t Vfo)
 {
-	const bool bScan = gScannerMode && Vfo == gSettings.CurrentVfo;
-	char Line[18] = " SCAN:            ";
+	const uint8_t Zones = gVfoState[Vfo].Zones;
+	uint8_t Zone = gExtendedSettings.AllChannels ? 8 : gExtendedSettings.Zone;
+	uint8_t More = 0;
+	char Line[18];
 	uint8_t i;
 
-	if (bScan) {
-		SETTINGS_GetListName(gExtendedSettings.ScanAll ? 8 : gExtendedSettings.CurrentScanList, Line + 7);
+	memset(Line, ' ', sizeof(Line));
+	gColorForeground = COLOR_YELLOW;
+	if (gScannerMode && Vfo == gSettings.CurrentVfo) {
+		memcpy(Line + 1, "SCAN:", 5);
+		SETTINGS_GetZoneName(Zone, Line + 7);
+	} else {
+		if (!((Zones >> Zone) & 1)) {
+			gColorForeground = THEME_Mix(gRowBack[45 - (Vfo * 41)], COLOR_INK, 2, 3);
+			for (Zone = 0; Zone < 8 && !((Zones >> Zone) & 1); Zone++) {
+			}
+		}
+		if (Zone < 8) {
+			SETTINGS_GetZoneName(Zone, Line + 1);
+		} else {
+			memcpy(Line + 1, "ALL CHANNELS", 12);
+		}
+		for (i = 0; i < 8; i++) {
+			More += i != Zone && ((Zones >> i) & 1);
+		}
+		if (More) {
+			Line[12] = '[';	// a plus
+			Line[13] = '0' + More;
+		}
 	}
 	for (i = 0; i < 18; i++) {
-		char c = Line[i];
-
-		gColorForeground = COLOR_YELLOW;
-		if (!bScan) {
-			c = ' ';
-			if ((i & 1) && i < 16) {
-				gColorForeground = THEME_Mix(gRowBack[45 - (Vfo * 41)], COLOR_INK, 1, 3);
-				c = '-';
-				if ((gVfoState[Vfo].IsInscanList >> (i / 2)) & 1) {
-					gColorForeground = THEME_Heat(5 + (i / 2), 13);
-					c = '1' + (i / 2);
-				}
-			}
-		} else if (c >= 'a') {
-			c -= 32;
-		}
-		UI_DrawSmallCharacter(20 + (i * 6), 44 - (Vfo * 42), c);
+		UI_DrawSmallCharacter(20 + (i * 6), 44 - (Vfo * 42), Line[i] >= 'a' ? Line[i] - 32 : Line[i]);
 	}
 }

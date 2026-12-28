@@ -45,7 +45,7 @@ typedef struct __attribute__((packed)) {
 	// 0x11: with bIsLowPower, POWER_MEDIUM makes it medium. Up to v2.8 it was unused, and the channel is low there
 	uint8_t Power;
 	uint8_t Scramble;
-	uint8_t IsInscanList;		// 8 lists: 1 bit per list
+	uint8_t Zones;			// a bit for each of the 8 it is in
 	uint8_t _0x14;
 	uint8_t _0x15;
 	char Name[10];
@@ -59,11 +59,10 @@ uint8_t CHANNELS_GetPower(const ChannelInfo_t *pInfo);
 void CHANNELS_SetPower(ChannelInfo_t *pInfo, uint8_t Power);
 
 extern uint16_t gFreeChannelsCount;
-extern uint8_t gListsUsed;	// a bit for each scan list with a channel in it
+extern uint8_t gZonesUsed;	// a bit for each zone with a channel to scan
 
 // False if there is no channel to go to
-bool CHANNELS_NextChannelMr(uint8_t Key, bool OnlyFromScanlist);
-bool CHANNELS_InScan(const ChannelInfo_t *pInfo);
+bool CHANNELS_NextChannelMr(uint8_t Key, bool bScan);
 #define NOAA_COUNT 7
 
 extern const uint32_t NOAA_Frequencies[NOAA_COUNT];
@@ -83,8 +82,6 @@ void CHANNELS_LoadWorkMode(void);
 void CHANNELS_LoadWorkModeVfo(uint8_t Vfo);
 void CHANNELS_LoadVfoModeVfo(uint8_t Vfo);
 void CHANNELS_PlayModePrompt(void);
-uint16_t CHANNELS_GetChannelUp(uint16_t Channel, uint8_t Vfo);
-uint16_t CHANNELS_GetChannelDown(uint16_t Channel, uint8_t Vfo);
 void CHANNELS_SaveChannel(uint16_t Channel, const ChannelInfo_t *pChannel);
 void CHANNELS_SetNoaaChannel(uint8_t Channel);
 void CHANNELS_SaveVfo(void);

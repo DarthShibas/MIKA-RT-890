@@ -69,17 +69,17 @@ void Task_Scanner(void) {
 	}
 }
 
-// All, 1 to 8, all: only the lists that have channels
-void Next_ScanList(void)
+// All, 1 to 8, all: only the zones that have channels to scan
+void SCANNER_NextZone(void)
 {
-	uint8_t List = gExtendedSettings.ScanAll ? 0 : gExtendedSettings.CurrentScanList + 1;
+	uint8_t List = gExtendedSettings.AllChannels ? 0 : gExtendedSettings.Zone + 1;
 
-	while (List < 8 && !((gListsUsed >> List) & 1)) {
+	while (List < 8 && !((gZonesUsed >> List) & 1)) {
 		List++;
 	}
-	gExtendedSettings.ScanAll = List == 8;
+	gExtendedSettings.AllChannels = List == 8;
 	if (List < 8) {
-		gExtendedSettings.CurrentScanList = List;
+		gExtendedSettings.Zone = List;
 	}
 	UI_DrawScan();
 }

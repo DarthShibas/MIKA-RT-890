@@ -87,8 +87,8 @@ typedef struct __attribute__((packed)) {
 	uint8_t Vox:1;
 	uint8_t TailTone:1;
 	uint8_t CurrentVfo:1;
-	uint8_t Unused6:1;	// locks of other firmware, not used here
-	uint8_t Unused7:1;
+	uint8_t Unused6:1;	// a lock of other firmware, not used here
+	uint8_t Zoned:1;	// since V3.14: held * opens the zones, set once
 	// 0x15
 	uint8_t WelcomeX;
 	uint8_t WelcomeY;
@@ -160,11 +160,11 @@ typedef struct __attribute__((packed)) {
 	uint8_t AmFixEnabled: 1;
 	uint8_t Shared: 1;	// since V3.0: the settings all MIKA and KITSUNE radios share were set once
 	uint8_t StandbyDark: 1;	// the lamp doesn't flash every 5 seconds in standby. Up to V3.0: the lamp while scanning, off as standard
-	uint8_t CurrentScanList: 3;
+	uint8_t Zone: 3;
 	// 0x01 - 0x0E
 	uint8_t KeyShortcut[14];
 	// 0x0F
-	uint8_t ScanAll: 1;
+	uint8_t AllChannels: 1;
 	uint8_t MicGainLevel: 6;
 	uint8_t ScanDark: 1;	// the lamp doesn't flash while scanning
 	// 0x10
@@ -192,7 +192,7 @@ typedef struct __attribute__((packed)) {
 #define ADDRESS_EXTENDED	0x3C1100
 #define ADDRESS_EXTENDED_OLD	0x3D5000	// up to V2.1
 #define ADDRESS_LISTS		0x3CA000	// MIKA_MAGIC, then:
-#define LISTS_NAMES		0x010		// 8 scan list names of 10 characters
+#define LISTS_ZONES		0x010		// 8 zone names of 10 characters
 #define LISTS_FM		0x080		// 40 FM presets
 
 extern Calibration_t gCalibration;
@@ -221,8 +221,8 @@ void SETTINGS_FactoryReset(bool bAll);
 // False if there is nothing in them yet
 bool SETTINGS_ReadLists(uint16_t Offset, void *pBuffer, uint16_t Size);
 void SETTINGS_WriteLists(uint16_t Offset, const void *pBuffer, uint16_t Size);
-// The 10 characters shown for a scan list, 8 for all channels
-void SETTINGS_GetListName(uint8_t List, char *pName);
+// The 10 characters shown for a zone, 8 for all channels
+void SETTINGS_GetZoneName(uint8_t List, char *pName);
 void SETTINGS_SaveDeviceName(void);
 
 #endif

@@ -199,7 +199,7 @@ void UI_DrawActions(uint8_t Index)
 		"Backlight\0"
 		"Freq Step\0"
 		"Key Beep\0"
-		"Toggle SList\0"
+		"Zone on/off\0"
 		"DTMF code\0"
 		"Dual Display\0"
 		"TX frequency\0"
@@ -213,6 +213,7 @@ void UI_DrawActions(uint8_t Index)
 		"Bandwidth\0"
 		"Switch A/B\0"
 		"Channels/VFO\0"
+		"Zones\0"
 		"";
 
 	Options(Actions, Index, ACTIONS_COUNT, 12);
@@ -461,14 +462,14 @@ void UI_DrawSettingScanResume(uint8_t Index)
 	Options(Mode, Index, 3, 16);
 }
 
-void UI_DrawSettingScanlist(uint8_t Index)
+void UI_DrawSettingZone(uint8_t Index)
 {
 	uint8_t i;
 
 	for (i = 0; i < 2; i++) {
 		const uint8_t List = (Index + i) % 9;
 
-		SETTINGS_GetListName(List, gBigString);
+		SETTINGS_GetZoneName(List, gBigString);
 		UI_DrawSettingOptionEx(gBigString, 10, i);
 		gShortString[0] = List < 8 ? '1' + List : ' ';
 		UI_DrawString(140, 48 - (i * 24), gShortString, 1);

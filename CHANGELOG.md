@@ -2,6 +2,19 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.14
+
+- **Zones instead of scan lists.** Choose one, and UP, DOWN and the scan stay inside it, on A and on B. Before, only the scan went by the lists. All
+  channels is there as before, and typing a channel number always works
+- **A and B show their zone** by name, instead of the row of numbers: yellow when it is the one you chose, dimmer when it is another. "+1" means that the
+  channel is in one more
+- **Hold `*` to choose a zone.** If you have given held `*` something else yourself, that stays; it is menu 14 too. Showing the transmit frequency, which held `*` did before, can
+  be put on any button
+- Switched on, the radio starts in the zone you chose. One without channels isn't kept: the radio goes to All channels
+- Your scan lists are the zones now, with their names. Channels that were never put into a list counted as in all eight; now they are in none
+- Naming zones and adding a list such as SHTF 200 to one is easier with KITSUNE CPS 2.77
+- Tried in an emulator, with 200 channels in a zone and with the cable, not on a real radio yet
+
 ## v3.13
 
 - Tidied up: a message that was never shown is gone. Everything works and looks as in v3.12, so nobody has to update from there

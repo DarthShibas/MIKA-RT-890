@@ -49,7 +49,7 @@ static const ChannelInfo_t VfoTemplate[2] = {
 
 		.Power = 0x11,
 		.Scramble = 0x00,
-		.IsInscanList = 0xFF,
+		.Zones = 0,
 		._0x14 = 0xFF,
 		._0x15 = 0xFF,
 		.Name = "----------",
@@ -74,7 +74,7 @@ static const ChannelInfo_t VfoTemplate[2] = {
 
 		.Power = 0x11,
 		.Scramble = 0x00,
-		.IsInscanList = 0xFF,
+		.Zones = 0,
 		._0x14 = 0xFF,
 		._0x15 = 0xFF,
 		.Name = "----------",
@@ -96,35 +96,39 @@ void CHANNELS_SetPower(ChannelInfo_t *pInfo, uint8_t Power)
 }
 
 uint16_t gFreeChannelsCount;
-uint8_t gListsUsed;
+uint8_t gZonesUsed;
 
-// Its own mark says whether a channel is scanned at all, the lists which scan it belongs to
-bool CHANNELS_InScan(const ChannelInfo_t *pInfo)
+// The zone chosen counts for A and B
+static bool InZone(const ChannelInfo_t *pInfo)
 {
-	return pInfo->ScanAdd && (gExtendedSettings.ScanAll || ((pInfo->IsInscanList >> gExtendedSettings.CurrentScanList) & 1));
+	return gExtendedSettings.AllChannels || ((pInfo->Zones >> gExtendedSettings.Zone) & 1);
 }
 
-bool CHANNELS_NextChannelMr(uint8_t Key, bool OnlyFromScanlist)
+// To the next channel in the zone, for a scan to the next one marked for it. False: there is none, and nothing changes
+static bool Step(uint8_t Vfo, uint8_t Key, bool bScan)
 {
-	const uint8_t Vfo = gSettings.CurrentVfo;
-	const uint16_t Start = gSettings.VfoChNo[Vfo];
+	uint16_t Channel = gSettings.VfoChNo[Vfo];
+	uint16_t i;
 
-	do {
-		if (Key == KEY_UP) {
-			gSettings.VfoChNo[Vfo] = CHANNELS_GetChannelUp(gSettings.VfoChNo[Vfo], Vfo);
-		} else {
-			gSettings.VfoChNo[Vfo] = CHANNELS_GetChannelDown(gSettings.VfoChNo[Vfo], Vfo);
+	for (i = 0; i < 999; i++) {	// the one it is on comes last
+		Channel = (Channel + (Key == KEY_UP ? 1 : 998)) % 999;
+		if (!CHANNELS_LoadChannel(Channel, Vfo) && InZone(&gVfoState[Vfo]) && (!bScan || gVfoState[Vfo].ScanAdd)) {
+			gSettings.VfoChNo[Vfo] = Channel;
+			return true;
 		}
-		if (gSettings.VfoChNo[Vfo] == Start) {	// once around
-			if (OnlyFromScanlist && !CHANNELS_InScan(&gVfoState[Vfo])) {
-				return false;
-			}
-			break;
-		}
-	} while (OnlyFromScanlist && !CHANNELS_InScan(&gVfoState[Vfo]));
+	}
+
+	return false;
+}
+
+bool CHANNELS_NextChannelMr(uint8_t Key, bool bScan)
+{
+	if (!Step(gSettings.CurrentVfo, Key, bScan)) {
+		return false;
+	}
 	RADIO_Tune(gSettings.CurrentVfo);
 	if (gFM_Mode < FM_MODE_PLAY) {
-	UI_DrawVfo(gSettings.CurrentVfo);
+		UI_DrawVfo(gSettings.CurrentVfo);
 	}
 	return true;
 }
@@ -255,6 +259,9 @@ bool CHANNELS_LoadChannel(uint16_t ChNo, uint8_t Vfo)
 		CHANNELS_FlushVfo();
 	}
 	SFLASH_Read(&gVfoState[Vfo], 0x3C2000 + (ChNo * sizeof(ChannelInfo_t)), sizeof(ChannelInfo_t));
+	if (gVfoState[Vfo].Zones == 0xFF) {	// never put into any: up to V3.13 new channels were in all eight
+		gVfoState[Vfo].Zones = 0;
+	}
 
 	return pInfo->Available || pInfo->RX.Frequency < 1000000 || pInfo->RX.Frequency > 130000000;
 }
@@ -264,12 +271,12 @@ void CHANNELS_CheckFreeChannels(void)
 	uint16_t i;
 
 	gFreeChannelsCount = 0;
-	gListsUsed = 0;
+	gZonesUsed = 0;
 	for (i = 0; i < 999; i++) {
 		if (!CHANNELS_LoadChannel(i, 2)) {	// the weather channel's place, which is filled anew at every use
 			gFreeChannelsCount++;
 			if (gVfoState[2].ScanAdd) {
-				gListsUsed |= gVfoState[2].IsInscanList;
+				gZonesUsed |= gVfoState[2].Zones;
 			}
 		}
 	}
@@ -295,11 +302,22 @@ void CHANNELS_PlayModePrompt(void)
 	}
 }
 
-// Load a single VFO from its saved memory channel (memory mode).
+// Load a single VFO from its saved memory channel (memory mode). If that is gone, the next one, and if it isn't in the zone, the
+// first one that is
 void CHANNELS_LoadWorkModeVfo(uint8_t Vfo)
 {
-	if (CHANNELS_LoadChannel(gSettings.VfoChNo[Vfo], Vfo)) {
-		gSettings.VfoChNo[Vfo] = CHANNELS_GetChannelUp(gSettings.VfoChNo[Vfo], Vfo);
+	const uint16_t Channel = gSettings.VfoChNo[Vfo];
+	const bool bGone = CHANNELS_LoadChannel(Channel, Vfo);
+
+	if (bGone || !InZone(&gVfoState[Vfo])) {
+		if (!bGone) {
+			gSettings.VfoChNo[Vfo] = 998;
+		}
+		if (!Step(Vfo, KEY_UP, false)) {	// an empty zone isn't kept
+			gExtendedSettings.AllChannels = 1;
+			gSettings.VfoChNo[Vfo] = Channel + 998;
+			Step(Vfo, KEY_UP, false);
+		}
 		SETTINGS_SaveGlobals();
 	}
 }
@@ -355,34 +373,6 @@ void CHANNELS_LoadWorkMode(void)
 		}
 	}
 	CHANNELS_PlayModePrompt();
-}
-
-uint16_t CHANNELS_GetChannelUp(uint16_t Channel, uint8_t Vfo)
-{
-	Channel++;
-	while (1) {
-		Channel %= 999;
-		if (!CHANNELS_LoadChannel(Channel, Vfo)) {
-			break;
-		}
-		Channel++;
-	}
-
-	return Channel;
-}
-
-uint16_t CHANNELS_GetChannelDown(uint16_t Channel, uint8_t Vfo)
-{
-	Channel += 998;
-	while (1) {
-		Channel %= 999;
-		if (!CHANNELS_LoadChannel(Channel, Vfo)) {
-			break;
-		}
-		Channel += 998;
-	}
-
-	return Channel;
 }
 
 // Stepping through frequencies is saved when it stops, not at every step: that spares the memory and the waiting

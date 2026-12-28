@@ -17,7 +17,7 @@ void UI_DrawDialogText(UI_DialogText_t Text, bool bSet)
 		"AM Fix\0" "On\0" "Off\0"
 		"Power\0" "\0" "\0"	// low, medium or high
 		"Dual watch\0" "On\0" "Off\0"
-		"Scan List\0" "CH Added\0" "CH Removed\0"
+		"Zone\0" "CH Added\0" "CH Removed\0"
 		"Key beep\0" "On\0" "Off\0"
 		"Battery Low\0" "Please Charge!\0" "\0"
 		"Memory\0" "No Channels\0" "\0"
@@ -25,6 +25,7 @@ void UI_DrawDialogText(UI_DialogText_t Text, bool bSet)
 		"Can't Transmit\0" "Channel Busy\0" "Battery Low\0"
 		"Time Limit\0" "TX Stopped\0" "\0"
 		"Scan\0" "No Channels\0" "\0"
+		"Zone\0" "No Channels\0" "\0"
 		"Erase All?\0" "MENU = Yes\0" "\0"
 		"FM Preset\0" "Added\0" "Removed\0"
 		"";

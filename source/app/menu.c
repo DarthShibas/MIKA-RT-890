@@ -56,8 +56,8 @@ static const char Menu[] =
 	"Channel name\0"
 	"Delete channel\0"
 	"In scan\0"
-	"Scan list\0"
-	"List name\0"
+	"Zone\0"
+	"Zone name\0"
 	"Scan resumes\0"
 	"Scan delay\0"
 	"Scan direction\0"
@@ -97,14 +97,14 @@ static const char Menu[] =
 	"Mute code\0"
 	"DCS encrypt\0"
 	"Scrambler\0"
-	"In list 1\0"
-	"In list 2\0"
-	"In list 3\0"
-	"In list 4\0"
-	"In list 5\0"
-	"In list 6\0"
-	"In list 7\0"
-	"In list 8\0"
+	"In zone 1\0"
+	"In zone 2\0"
+	"In zone 3\0"
+	"In zone 4\0"
+	"In zone 5\0"
+	"In zone 6\0"
+	"In zone 7\0"
+	"In zone 8\0"
 	"Hold side up\0"
 	"Side key up\0"
 	"Hold side low\0"
@@ -148,7 +148,7 @@ static const ChannelInfo_t EmptyChannel = {
 
 	.Power = 0xFF,
 	.Scramble = 0xFF,
-	.IsInscanList = 0xFF,
+	.Zones = 0,
 	._0x14 = 0xFF,
 	._0x15 = 0xFF,
 	.Name = "          ",
@@ -192,7 +192,7 @@ static void EnableTextEditor(void)
 	if (gMenuIndex == MENU_PERSONAL_ID) {
 		gCursorPosition = 16;
 	}
-	if (gMenuIndex == MENU_CH_NAME || gMenuIndex == MENU_LIST_NAME) {
+	if (gMenuIndex == MENU_CH_NAME || gMenuIndex == MENU_ZONE_NAME) {
 		gCursorPosition = 10;
 	}
 	UI_DrawCursor(gCursorPosition, true);
@@ -587,25 +587,27 @@ void MENU_AcceptSetting(void)
 		CHANNELS_SaveVfo();
 		break;
 
-	case MENU_LIST_TO_SCAN:
-		gExtendedSettings.ScanAll = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues == 8;
-		if (!gExtendedSettings.ScanAll) {
-			gExtendedSettings.CurrentScanList = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
+	case MENU_ZONE:
+		gExtendedSettings.AllChannels = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues == 8;
+		if (!gExtendedSettings.AllChannels) {
+			gExtendedSettings.Zone = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
 		}
 		SETTINGS_SaveGlobals();
+		CHANNELS_LoadWorkMode();	// both sides follow
+		RADIO_Retune();
 		break;
 
-	case MENU_SCANLIST_1:
-	case MENU_SCANLIST_2:
-	case MENU_SCANLIST_3:
-	case MENU_SCANLIST_4:
-	case MENU_SCANLIST_5:
-	case MENU_SCANLIST_6:
-	case MENU_SCANLIST_7:
-	case MENU_SCANLIST_8:
-		gVfoState[gSettings.CurrentVfo].IsInscanList =
-				(gVfoState[gSettings.CurrentVfo].IsInscanList & ~(1 << (gMenuIndex - MENU_SCANLIST_1)))	// cleaning the bit corresponding to the scanlist
-				| (gSettingIndex << (gMenuIndex - MENU_SCANLIST_1));									// set the bit to 1 if gSettingIndex = "On"
+	case MENU_IN_ZONE_1:
+	case MENU_IN_ZONE_2:
+	case MENU_IN_ZONE_3:
+	case MENU_IN_ZONE_4:
+	case MENU_IN_ZONE_5:
+	case MENU_IN_ZONE_6:
+	case MENU_IN_ZONE_7:
+	case MENU_IN_ZONE_8:
+		gVfoState[gSettings.CurrentVfo].Zones =
+				(gVfoState[gSettings.CurrentVfo].Zones & ~(1 << (gMenuIndex - MENU_IN_ZONE_1)))
+				| (gSettingIndex << (gMenuIndex - MENU_IN_ZONE_1));
 		CHANNELS_SaveVfo();
 		CHANNELS_CheckFreeChannels();
 		break;
@@ -616,8 +618,8 @@ void MENU_AcceptSetting(void)
 		CHANNELS_CheckFreeChannels();
 		break;
 
-	case MENU_LIST_NAME:
-		SETTINGS_WriteLists(LISTS_NAMES + (gExtendedSettings.CurrentScanList * 10), gBigString, 10);
+	case MENU_ZONE_NAME:
+		SETTINGS_WriteLists(LISTS_ZONES + (gExtendedSettings.Zone * 10), gBigString, 10);
 		break;
 
 	case MENU_BUSY_LOCK:
@@ -682,20 +684,7 @@ void MENU_AcceptSetting(void)
 		Channel = (gSettingCurrentValue + gSettingIndex) % gSettingMaxValues;
 		CHANNELS_SaveChannel(Channel, &EmptyChannel);
 		CHANNELS_CheckFreeChannels();
-		if (WORKMODE(0) || WORKMODE(1)) {
-			if (WORKMODE(0) && gSettings.VfoChNo[0] == Channel) {
-				gSettings.VfoChNo[0] = CHANNELS_GetChannelUp(Channel, 0);
-			}
-			if (WORKMODE(1) && gSettings.VfoChNo[1] == Channel) {
-				gSettings.VfoChNo[1] = CHANNELS_GetChannelUp(Channel, 1);
-			}
-			SETTINGS_SaveGlobals();
-		}
-		if (WORKMODE(!gSettings.CurrentVfo)) {
-			CHANNELS_LoadChannel(gSettings.VfoChNo[!gSettings.CurrentVfo], !gSettings.CurrentVfo);
-		} else {
-			CHANNELS_LoadChannel(gSettings.CurrentVfo ? 999 : 1000, !gSettings.CurrentVfo);
-		}
+		CHANNELS_LoadWorkMode();
 		RADIO_Retune();
 		break;
 
@@ -1005,23 +994,23 @@ void MENU_DrawSetting(void)
 		UI_DrawSettingBandwidth();
 		break;
 
-	case MENU_LIST_TO_SCAN:
-		gSettingCurrentValue = gExtendedSettings.ScanAll ? 8 : gExtendedSettings.CurrentScanList;
+	case MENU_ZONE:
+		gSettingCurrentValue = gExtendedSettings.AllChannels ? 8 : gExtendedSettings.Zone;
 		gSettingMaxValues = 9;
-		UI_DrawSettingScanlist(gSettingCurrentValue);
+		UI_DrawSettingZone(gSettingCurrentValue);
 		break;
 
-	case MENU_SCANLIST_1:
-	case MENU_SCANLIST_2:
-	case MENU_SCANLIST_3:
-	case MENU_SCANLIST_4:
-	case MENU_SCANLIST_5:
-	case MENU_SCANLIST_6:
-	case MENU_SCANLIST_7:
-	case MENU_SCANLIST_8:
-		gSettingIndex = ((gVfoState[gSettings.CurrentVfo].IsInscanList >> (gMenuIndex - MENU_SCANLIST_1)) & 1);	// pick the bit corresponding to the scanlist
+	case MENU_IN_ZONE_1:
+	case MENU_IN_ZONE_2:
+	case MENU_IN_ZONE_3:
+	case MENU_IN_ZONE_4:
+	case MENU_IN_ZONE_5:
+	case MENU_IN_ZONE_6:
+	case MENU_IN_ZONE_7:
+	case MENU_IN_ZONE_8:
+		gSettingIndex = ((gVfoState[gSettings.CurrentVfo].Zones >> (gMenuIndex - MENU_IN_ZONE_1)) & 1);
 		UI_DrawToggle();
-		SETTINGS_GetListName(gMenuIndex - MENU_SCANLIST_1, gBigString);
+		SETTINGS_GetZoneName(gMenuIndex - MENU_IN_ZONE_1, gBigString);
 		gColorForeground = gAccent;
 		UI_DrawString(72, 48, gBigString, 10);
 		gColorForeground = COLOR_FOREGROUND;
@@ -1057,17 +1046,17 @@ void MENU_DrawSetting(void)
 		UI_DrawMute(gSettingCurrentValue, gSettingGolay, true);
 		return;
 
-	case MENU_LIST_NAME:
+	case MENU_ZONE_NAME:
 	case MENU_CH_NAME:
 		gSettingMaxValues = 1;
 		UI_DrawActivateBy();
 		T9State = 0;
 		EditSize = 10;
 		T9WritePos = 10;
-		if (gMenuIndex == MENU_LIST_NAME) {
-			SETTINGS_GetListName(gExtendedSettings.CurrentScanList, gBigString);
+		if (gMenuIndex == MENU_ZONE_NAME) {
+			SETTINGS_GetZoneName(gExtendedSettings.Zone, gBigString);
 			gColorForeground = gAccent;
-			gShortString[0] = '1' + gExtendedSettings.CurrentScanList;
+			gShortString[0] = '1' + gExtendedSettings.Zone;
 			UI_DrawString(140, 48, gShortString, 1);
 			gColorForeground = COLOR_FOREGROUND;
 		} else {
@@ -1273,9 +1262,14 @@ void MENU_SettingKeyHandler(uint8_t Key)
 				UI_SetColors();
 				DrawStatusBar();
 			}
-			if (gMenuIndex == MENU_PERSONAL_ID
+			if (gMenuIndex == MENU_ZONE) {
+				MENU_Close();	// to the channels in it
+				if (Key == KEY_MENU && gExtendedSettings.AllChannels && (gSettingCurrentValue + gSettingIndex) % 9 != 8) {
+					UI_DrawDialogText(DIALOG_ZONE_EMPTY, true);
+				}
+			} else if (gMenuIndex == MENU_PERSONAL_ID
 					|| gMenuIndex == MENU_CH_NAME
-					|| gMenuIndex == MENU_LIST_NAME
+					|| gMenuIndex == MENU_ZONE_NAME
 					|| gMenuIndex == MENU_CTCSS_DCS
 					|| gMenuIndex == MENU_RX_CTCSS_DCS
 					|| gMenuIndex == MENU_TX_CTCSS_DCS
@@ -1304,7 +1298,7 @@ void MENU_SettingKeyHandler(uint8_t Key)
 		switch (gMenuIndex) {
 		case MENU_PERSONAL_ID:
 		case MENU_CH_NAME:
-		case MENU_LIST_NAME:
+		case MENU_ZONE_NAME:
 			T9_Editor(Key, EditSize);
 			break;
 
@@ -1450,8 +1444,8 @@ void MENU_ScrollSetting(uint8_t Key)
 		UI_DrawSettingBandwidth();
 		break;
 
-	case MENU_LIST_TO_SCAN:
-		UI_DrawSettingScanlist(gSettingCurrentValue);
+	case MENU_ZONE:
+		UI_DrawSettingZone(gSettingCurrentValue);
 		break;
 
 	case MENU_INITIALIZE:

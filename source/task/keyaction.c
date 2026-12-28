@@ -52,7 +52,7 @@ void SetDefaultKeyShortcuts(void)
 	};
 	static const uint8_t Held[14] = {	// 0 to 9, *, #, MENU, EXIT
 		ACTION_FM_RADIO, ACTION_SCAN, ACTION_AB, ACTION_VFO_MR, ACTION_FREQUENCY_DETECT, ACTION_NOAA_CHANNEL, ACTION_TX_POWER,
-		ACTION_VOX, ACTION_REPEATER_MODE, ACTION_NIGHT, ACTION_TX_FREQ, ACTION_LOCK, ACTION_DUAL_DISPLAY, ACTION_DTMF_DECODE,
+		ACTION_VOX, ACTION_REPEATER_MODE, ACTION_NIGHT, ACTION_ZONES, ACTION_LOCK, ACTION_DUAL_DISPLAY, ACTION_DTMF_DECODE,
 	};
 
 	memcpy(gSettings.Actions, Side, sizeof(Side));
@@ -83,7 +83,7 @@ void KeypressAction(uint8_t Action) {
 
 	if (gScannerMode) {
 		if (Action == ACTION_SCAN && WORKMODE(gSettings.CurrentVfo)) {
-			Next_ScanList();
+			SCANNER_NextZone();
 		} else {
 			SETTINGS_SaveState();
 			BEEP_Play(440, 4, 80);
@@ -274,11 +274,11 @@ void KeypressAction(uint8_t Action) {
 				MENU_DrawSetting();
 				break;
 
-			case ACTION_TOGGLE_SCANLIST:
-				if (WORKMODE(gSettings.CurrentVfo) && !gExtendedSettings.ScanAll) {
-					gVfoState[gSettings.CurrentVfo].IsInscanList ^= (1 << gExtendedSettings.CurrentScanList);
+			case ACTION_IN_ZONE:
+				if (WORKMODE(gSettings.CurrentVfo) && !gExtendedSettings.AllChannels) {
+					gVfoState[gSettings.CurrentVfo].Zones ^= (1 << gExtendedSettings.Zone);
 					CHANNELS_SaveVfo();
-					UI_DrawDialogText(DIALOG_TOGGLE_SCANLIST, ((gVfoState[gSettings.CurrentVfo].IsInscanList >> gExtendedSettings.CurrentScanList) & 1));
+					UI_DrawDialogText(DIALOG_IN_ZONE, ((gVfoState[gSettings.CurrentVfo].Zones >> gExtendedSettings.Zone) & 1));
 				}
 				break;
 
@@ -387,6 +387,11 @@ void KeypressAction(uint8_t Action) {
 
 			case ACTION_VFO_MR:
 				MAIN_KeyHandler(KEY_NONE);
+				break;
+
+			case ACTION_ZONES:
+				gMenuIndex = MENU_ZONE;
+				MENU_DrawSetting();
 				break;
 		}
 	}
