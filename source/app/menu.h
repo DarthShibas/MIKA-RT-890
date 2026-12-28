@@ -104,6 +104,7 @@ enum {
 	MENU_KEYS_RESET,
 	MENU_INITIALIZE,
 	MENU_VERSION,
+	MENU_STANDBY_LAMP,	// at the end, so that no other menu gets another number
 	MENU_COUNT
 };
 

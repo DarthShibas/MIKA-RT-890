@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.10 for the Radtel RT-890
+# MIKA v3.11 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -32,19 +32,17 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - PC LINK screen while a computer reads or writes
 - A very dim white-on-black standby screen when the backlight goes off (menu 32)
 - Battery in percent, as on the RT-752
+- The green lamp flashes every 5 seconds in standby. Menu 84 switches that off, menu 19 the flashing while scanning
 - Copy frequency, VOX, DTMF, reverse, CTCSS and DCS, dual watch, transmit time limit, flashlight
 - If it can't transmit, the screen says why
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.10
+## New in v3.11
 
-- **Repaired: writing from the computer could break off** with "The radio didn't confirm a block". It happened on a real radio with v3.9. If more
-  than a second went by between reading and writing, the radio lost bytes while it drew the PC LINK screen again. Nothing holds up the cable now
-- A byte lost on the way no longer spoils the write: the radio takes the same block again
-- If the cable comes off while writing, the radio starts again after about a minute
-- 443.1 MHz on low measured 0.81 W on one radio
-- Tried in an emulator that loses bytes the same way: v3.9 failed there with the same message, v3.10 wrote every time. Not on a real radio yet
+- **The green flash every 5 seconds in standby can be switched off:** menu 84, Standby lamp, or Settings in KITSUNE CPS 2.50. It is on as standard,
+  as before. No other menu got another number
+- Tried in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -54,7 +52,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.10**. Menu 83 should then say **MIKA V3.10**.
+4. Choose **Install MIKA v3.11**. Menu 83 should then say **MIKA V3.11**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.

@@ -127,6 +127,7 @@ static const char Menu[] =
 	"Reset keys\0"
 	"Reset\0"
 	"About\0"
+	"Standby lamp\0"
 	"";
 
 static const ChannelInfo_t EmptyChannel = {
@@ -516,6 +517,11 @@ void MENU_AcceptSetting(void)
 
 	case MENU_SCAN_BLINK:
 		gExtendedSettings.ScanDark = !gSettingIndex;
+		SETTINGS_SaveGlobals();
+		break;
+
+	case MENU_STANDBY_LAMP:
+		gExtendedSettings.StandbyDark = !gSettingIndex;
 		SETTINGS_SaveGlobals();
 		break;
 
@@ -930,6 +936,11 @@ void MENU_DrawSetting(void)
 	
 	case MENU_SCAN_BLINK:
 		gSettingIndex = !gExtendedSettings.ScanDark;
+		UI_DrawToggle();
+		break;
+
+	case MENU_STANDBY_LAMP:
+		gSettingIndex = !gExtendedSettings.StandbyDark;
 		UI_DrawToggle();
 		break;
 

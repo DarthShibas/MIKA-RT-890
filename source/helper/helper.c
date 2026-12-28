@@ -99,7 +99,7 @@ void SCREEN_TurnOn(void)
 
 void STANDBY_BlinkGreen(void)
 {
-	if (STANDBY_Counter > 5000) {
+	if (STANDBY_Counter > 5000 && !gExtendedSettings.StandbyDark) {
 		STANDBY_Counter = 0;
 		gpio_bits_set(GPIOA, BOARD_GPIOA_LED_GREEN);
 		gBlinkGreen = 1;

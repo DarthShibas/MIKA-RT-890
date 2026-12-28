@@ -2,6 +2,12 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.11
+
+- **The green flash every 5 seconds in standby can be switched off:** menu 84, Standby lamp, or Settings in KITSUNE CPS 2.50. It is on as standard,
+  as before. No other menu got another number
+- Tried in an emulator, not on a real radio yet
+
 ## v3.10
 
 - **Repaired: writing from the computer could break off** with "The radio didn't confirm a block". It happened on a real radio with v3.9. If more
