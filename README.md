@@ -53,7 +53,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
   UP, DOWN and the scan stay in the zone of their side. After the update both start in the zone you had
 - **When you choose All, A or B says ALL CHANNELS.** Before, it still showed the name of a zone the channel is in
 - A plus behind the name means that the channel is in other zones too. The number behind it is gone
-- With KITSUNE CPS 2.84 the Settings page has a zone for each side
+- With KITSUNE CPS 2.85 the Settings page has a zone for each side
 - Tried in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
