@@ -21,7 +21,7 @@
 #include <stdint.h>
 
 enum UI_DialogText_t {
-	DIALOG_TX_PRIORITY = 0,
+	DIALOG_TX_PRIORITY = 0,	// not shown any more. Take it out here and in dialog.c with the next version
 	DIALOG_VOX,
 	DIALOG_AM_FIX,
 	DIALOG_TX_POWER,

@@ -6,7 +6,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 - **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is about 1.8 W now by calculation, not measured yet.
   Low, High, 2 m and GMRS channels 8 to 14 are as before
-- Tried in an emulator, which shows what the transmitter is set to, but no watts
+- Runs on a real radio
 
 ## v3.11
 

@@ -5,8 +5,8 @@
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
 
-> **Tested on a real radio with v3.5 to v3.11:** power with a watt meter, audio, a repeater, tone squelch, what must not transmit, scanning, FM
-> radio, the standby lamp, and reading and writing with KITSUNE CPS. **The weather alert has only been tried in an emulator so far.** Use at
+> **v3.12 runs on a real radio.** Tested there with v3.5 to v3.11: power with a watt meter, audio, a repeater, tone squelch, what must not
+> transmit, scanning, FM radio, the standby lamp, and reading and writing with KITSUNE CPS. **The weather alert has only been tried in an emulator so far.** Use at
 > your own risk and make the full backup first.
 >
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
@@ -34,8 +34,8 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Scan lists with names. Scanning takes only channels marked Scan; EXIT stays on the station you hear
 - PC LINK screen while a computer reads or writes
 - A very dim white-on-black standby screen when the backlight goes off (menu 32)
-- Battery in percent, averaged so that it doesn't jump. 8.2 V is full. The volts are on the start picture, and on the main screen when it shows one
-  VFO only
+- Battery in percent, averaged so that it doesn't jump. 8.2 V is full. The volts are on the start picture, and on the main screen when
+  it shows one VFO only
 - The green lamp flashes every 5 seconds in standby. Menu 84 switches that off, menu 19 the flashing while scanning
 - Copy frequency, VOX, DTMF, reverse, CTCSS and DCS, dual watch, transmit time limit, flashlight
 - If it can't transmit, the screen says why
@@ -46,7 +46,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 - **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is about 1.8 W now by calculation, not measured yet.
   Low, High, 2 m and GMRS channels 8 to 14 are as before
-- Tried in an emulator, which shows what the transmitter is set to, but no watts
+- Runs on a real radio
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -118,7 +118,8 @@ Transmit only where you are licensed to.
 ## Build
 
 `source/build.sh` makes the same file as in `firmware/`, byte for byte, with clang 18. `source/toolchain/emu890.c` is the emulator
-used for testing; it loses bytes from the cable when the firmware is too slow for them, as the radio does. `tools/check_page.py` checks that this page belongs to the current version.
+used for testing; it loses bytes from the cable when the firmware is too slow for them, as the radio does. `tools/check_page.py` checks
+that this page belongs to the current version.
 
 ## The other radios
 
