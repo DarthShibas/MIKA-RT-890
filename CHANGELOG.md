@@ -40,7 +40,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 - **The green flash every 5 seconds in standby can be switched off:** menu 84, Standby lamp, or Settings in KITSUNE CPS 2.50. It is on as standard,
   as before. No other menu got another number
-- Works on a real radio: the lamp stays off, and channels are read, changed and written with KITSUNE CPS 2.79
+- Works on a real radio: the lamp stays off, and channels are read, changed and written with KITSUNE CPS 2.51
 
 ## v3.10
 
@@ -49,7 +49,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
 - A byte lost on the way no longer spoils the write: the radio takes the same block again
 - If the cable comes off while writing, the radio starts again after about a minute
 - 443.1 MHz on low measured 0.81 W on one radio
-- Tried in an emulator that loses bytes the same way: v3.9 failed there with the same message, v3.10 wrote every time. Not on a real radio yet
+- Tried in an emulator that loses bytes the same way: v3.9 failed there with the same message, v3.10 wrote every time. On a real radio, writing works since v3.11
 
 ## v3.9
 

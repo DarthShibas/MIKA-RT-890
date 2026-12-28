@@ -7,9 +7,10 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 **This is a personal project.** Anyone is welcome to use it, at their own risk.
 
-> **v3.15 runs on a real radio, with a different zone on A and on B.** Tested on a real radio with v3.5 to v3.13: power with a
-> watt meter, audio, a repeater, tone squelch, what must not transmit, scanning, FM radio, the standby lamp, and reading and
-> writing with KITSUNE CPS. The weather alert was tried in an emulator only. Use at your own risk and make the full backup first.
+> **v3.15 runs on a real radio, with a different zone on A and on B.** Tested there with v3.5 to v3.15: power with a watt meter,
+> audio, a repeater, tone squelch, what must not transmit, scanning, FM radio, the standby lamp, zones, the full backup, and
+> reading and writing channels with KITSUNE CPS. The weather alert was tried in an emulator only. Use at your own risk and make
+> the full backup first.
 >
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
 
@@ -68,7 +69,8 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.
 
-**In a browser instead:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.
+**In a browser instead:** https://spm81.github.io/Multi-UVTools/ (Chrome, Edge, or Firefox 151 and newer), with the file in `firmware/`.
+The page itself still says that Firefox can't do it, which was so before 151.
 
 **If channels are gone:** Backups… in KITSUNE CPS has a copy from before every write. Open one and choose Write radio.
 
