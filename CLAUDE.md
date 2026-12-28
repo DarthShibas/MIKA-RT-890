@@ -17,8 +17,8 @@ An update isn't finished until GitHub shows it. With **every** change that reach
 4. Take new pictures from the released firmware if a screen has changed. Then set `pictures` in `tools/page.json`.
 5. `python3 tools/check_page.py` must say ok.
 6. Fetch first, because other chats push here too, and keep their changes. Then push to `main`.
-7. If the radio is in KITSUNE CPS, its firmware goes there too: in KITSUNE-RT-4D run `cps/release_firmware.py` with the file and what is new,
-   and push. **No new version of the program for that**; only when a page, a setting or a text of the program has to change: `cps/release.py`
+7. If the radio is in KITSUNE CPS, its firmware goes there too: in KITSUNE-Amateur-Radio-CPS run `cps/release_firmware.py` with the file and what is
+   new, and push. **No new version of the program for that**; only when a page, a setting or a text of the program has to change: `cps/release.py`
    first, then the firmware with `--cps` and that version. The tables on that page are brought up to date.
 
 Order of the page: icon, title with the version, what it is and that it is unofficial, how far it is tested, pictures, **Highlights** with
