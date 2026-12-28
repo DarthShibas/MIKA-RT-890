@@ -4,7 +4,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 ## v3.12
 
-- **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is about 1.8 W now by calculation, not measured yet.
+- **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is 1.88 W now, measured on a real radio.
   Low, High, 2 m and GMRS channels 8 to 14 are as before
 - Runs on a real radio
 

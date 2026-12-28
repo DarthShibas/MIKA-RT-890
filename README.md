@@ -44,7 +44,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 ## New in v3.12
 
-- **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is about 1.8 W now by calculation, not measured yet.
+- **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is 1.88 W now, measured on a real radio.
   Low, High, 2 m and GMRS channels 8 to 14 are as before
 - Runs on a real radio
 
@@ -94,11 +94,11 @@ All settings are in the radio's menu and in KITSUNE CPS, with the same names.
 | | Low | Medium | High |
 |---|---|---|---|
 | 2 m | **1.1 W** | **2.5 W** | **4.5 W** |
-| 70 cm | **1.1 W** | 1.8 W | **3.7 W** |
+| 70 cm | **1.1 W** | **1.88 W** | **3.7 W** |
 
-Bold is measured on one radio, on 146.52 and 446 MHz. Low on 70 cm also gave 1.41 W on 430, 1.11 W on 440, 0.81 W on 443.1 and
-1.01 W on 449 MHz. Medium on 70 cm is calculated: its level lies between two measured ones, 1.4 and 2.8 W. GMRS channels 8 to 14
-(467.5625 to 467.7125 MHz) always transmit narrow, with **0.45 W** measured, because the FCC's rules allow half a watt there.
+All measured on one radio, on 146.52 and 446 MHz; for Medium on 70 cm the frequency wasn't noted. Low on 70 cm also gave 1.41 W on
+430, 1.11 W on 440, 0.81 W on 443.1 and 1.01 W on 449 MHz. GMRS channels 8 to 14 (467.5625 to 467.7125 MHz) always transmit
+narrow, with **0.45 W** measured, because the FCC's rules allow half a watt there.
 
 ## When it transmits
 
