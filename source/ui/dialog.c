@@ -13,7 +13,6 @@ void UI_DrawDialogText(UI_DialogText_t Text, bool bSet)
 {
 	// Title, what it is when set, what it is when not
 	static const char Texts[] =	// in the order of UI_DialogText_t
-		"TX priority\0" "Busy\0" "Edit\0"
 		"VOX\0" "On\0" "Off\0"
 		"AM Fix\0" "On\0" "Off\0"
 		"Power\0" "\0" "\0"	// low, medium or high

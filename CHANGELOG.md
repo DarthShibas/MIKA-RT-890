@@ -2,6 +2,11 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.13
+
+- Tidied up: a message that was never shown is gone. Everything works and looks as in v3.12, so nobody has to update from there
+- Tried in an emulator: the screens are the same as in v3.12, pixel for pixel, and so is writing from the computer
+
 ## v3.12
 
 - **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is 1.88 W now, measured on a real radio.

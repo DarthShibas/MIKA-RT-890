@@ -1,13 +1,13 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.12 for the Radtel RT-890
+# MIKA v3.13 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
 
-> **v3.12 runs on a real radio.** Tested there with v3.5 to v3.11: power with a watt meter, audio, a repeater, tone squelch, what must not
-> transmit, scanning, FM radio, the standby lamp, and reading and writing with KITSUNE CPS. **The weather alert has only been tried in an emulator so far.** Use at
-> your own risk and make the full backup first.
+> **Tested on a real radio with v3.5 to v3.12,** and v3.13 differs only in a tidy-up: power with a watt meter, audio, a repeater,
+> tone squelch, what must not transmit, scanning, FM radio, the standby lamp, and reading and writing with KITSUNE CPS. **The
+> weather alert has only been tried in an emulator so far.** Use at your own risk and make the full backup first.
 >
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
 
@@ -42,11 +42,10 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.12
+## New in v3.13
 
-- **Medium on 70 cm is half of High,** as on all MIKA and KITSUNE radios. It was 2.8 W and is 1.88 W now, measured on a real radio.
-  Low, High, 2 m and GMRS channels 8 to 14 are as before
-- Runs on a real radio
+- Tidied up: a message that was never shown is gone. Everything works and looks as in v3.12, so nobody has to update from there
+- Tried in an emulator: the screens are the same as in v3.12, pixel for pixel, and so is writing from the computer
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -56,7 +55,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.12**. Menu 83 should then say **MIKA V3.12**.
+4. Choose **Install MIKA v3.13**. Menu 83 should then say **MIKA V3.13**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.
