@@ -12,7 +12,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
   be put on any button
 - Switched on, the radio starts in the zone you chose. One without channels isn't kept: the radio goes to All channels
 - Your scan lists are the zones now, with their names. Channels that were never put into a list counted as in all eight; now they are in none
-- Naming zones and adding a list such as SHTF 200 to one is easier with KITSUNE CPS 2.77
+- Naming zones and adding a list such as SHTF 200 to one is easier with KITSUNE CPS 2.79
 - Tried in an emulator, with 200 channels in a zone and with the cable, not on a real radio yet
 
 ## v3.13
@@ -31,7 +31,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 - **The green flash every 5 seconds in standby can be switched off:** menu 84, Standby lamp, or Settings in KITSUNE CPS 2.50. It is on as standard,
   as before. No other menu got another number
-- Works on a real radio: the lamp stays off, and channels are read, changed and written with KITSUNE CPS 2.51
+- Works on a real radio: the lamp stays off, and channels are read, changed and written with KITSUNE CPS 2.79
 
 ## v3.10
 

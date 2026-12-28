@@ -57,7 +57,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
   be put on any button
 - Switched on, the radio starts in the zone you chose. One without channels isn't kept: the radio goes to All channels
 - Your scan lists are the zones now, with their names. Channels that were never put into a list counted as in all eight; now they are in none
-- Naming zones and adding a list such as SHTF 200 to one is easier with KITSUNE CPS 2.77
+- Naming zones and adding a list such as SHTF 200 to one is easier with KITSUNE CPS 2.79
 - Tried in an emulator, with 200 channels in a zone and with the cable, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
