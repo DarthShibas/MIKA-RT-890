@@ -6,6 +6,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 - Tidied up: a message that was never shown is gone. Everything works and looks as in v3.12, so nobody has to update from there
 - Tried in an emulator: the screens are the same as in v3.12, pixel for pixel, and so is writing from the computer
+- Runs on a real radio
 
 ## v3.12
 

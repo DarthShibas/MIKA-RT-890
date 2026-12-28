@@ -5,9 +5,9 @@
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
 
-> **Tested on a real radio with v3.5 to v3.12,** and v3.13 differs only in a tidy-up: power with a watt meter, audio, a repeater,
-> tone squelch, what must not transmit, scanning, FM radio, the standby lamp, and reading and writing with KITSUNE CPS. **The
-> weather alert has only been tried in an emulator so far.** Use at your own risk and make the full backup first.
+> **v3.13 runs on a real radio.** Tested there with v3.5 to v3.12: power with a watt meter, audio, a repeater, tone squelch, what
+> must not transmit, scanning, FM radio, the standby lamp, and reading and writing with KITSUNE CPS. **The weather alert has only
+> been tried in an emulator so far.** Use at your own risk and make the full backup first.
 >
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
 
@@ -46,6 +46,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 - Tidied up: a message that was never shown is gone. Everything works and looks as in v3.12, so nobody has to update from there
 - Tried in an emulator: the screens are the same as in v3.12, pixel for pixel, and so is writing from the computer
+- Runs on a real radio
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
