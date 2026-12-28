@@ -164,7 +164,7 @@ void HARDWARE_Init(void)
 		DELAY_WaitMS(200);
 	}
 
-	// TODO: LEDs will kill SWD, no thanks.
+	// The pins of the lamps are those of the debug port: no debugger from here on
 	LED_Init();
 
 	SFLASH_Init();

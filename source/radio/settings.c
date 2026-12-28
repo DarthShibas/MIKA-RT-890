@@ -17,8 +17,6 @@
 #include <string.h>
 #include "app/fm.h"
 #include "app/radio.h"
-#include "driver/bk4819.h"
-#include "driver/delay.h"
 #include "driver/key.h"
 #include "driver/pins.h"
 #include "driver/serial-flash.h"
@@ -26,7 +24,6 @@
 #include "misc.h"
 #include "radio/channels.h"
 #include "radio/scheduler.h"
-#include "radio/hardware.h"
 #include "radio/settings.h"
 #include "task/keyaction.h"
 #include "task/scanner.h"

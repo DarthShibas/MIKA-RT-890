@@ -14,7 +14,7 @@
  *     limitations under the License.
  */
 
-	#include "app/fm.h"
+#include "app/fm.h"
 #include "driver/battery.h"
 #include "misc.h"
 #include "radio/hardware.h"

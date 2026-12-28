@@ -14,13 +14,10 @@
  *     limitations under the License.
  */
 
-	#include "app/fm.h"
-#include "driver/speaker.h"
+#include "app/fm.h"
 #include "misc.h"
 #include "radio/scheduler.h"
-#include "radio/settings.h"
 #include "task/fmscanner.h"
-#include "ui/helper.h"
 
 void Task_CheckScannerFM(void)
 {

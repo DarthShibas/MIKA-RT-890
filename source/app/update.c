@@ -6,7 +6,6 @@
 #include "app/update.h"
 #include "driver/delay.h"
 #include "driver/pins.h"
-#include "misc.h"
 #include "helper/helper.h"
 #include "ui/helper.h"
 

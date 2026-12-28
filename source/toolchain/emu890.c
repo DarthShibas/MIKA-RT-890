@@ -24,7 +24,7 @@ static u16 bk[128]; static int bkn; static u32 bksh; static u8 bkaddr; static u1
 static int sfn; static u8 sfcmd,sfsh,sfout; static u32 sfaddr; static bool sfwel,sfso; static u8 sfpg[256]; static int sfpn; static long sferase,sfprog;
 static u16 keys; static bool ptt,s1,s2; static int adc=1303;
 typedef struct{u32 f; int rssi; int tone; int bw;}Sig; static Sig sig[64]; static int nsig; static int noise=95,jit; static u32 irqstat;
-static u8 rxq[1<<16]; static int rxh,rxt; static u64 nextrx; static FILE*txf; static long txn; static u8 txbuf[1<<20];
+static u8 rxq[1<<16]; static int rxh,rxt; static u64 nextrx; static int rhave; static u8 rheld; static int rlost; static void rpump(void);  static FILE*txf; static long txn; static u8 txbuf[1<<20];
  
 static void fault(const char*m,u32 a){ if(faults++<25) printf("FAULT %s addr=%08x pc=%08x lr=%08x t=%.1fms\n",m,a,curpc,R[14],cyc/72000.0); }
 static u32 tuned(void){return (u32)bk[0x38]|((u32)bk[0x39]<<16);}
@@ -87,8 +87,8 @@ static u32 pr(u32 a){
   if(a>=0x40000000&&a<0x40030000){
     u32 v=periph[((a-0x40000000)&0x3ffff)>=0x20000?(0x18000+(a&0x7fff))/4-0:( (a-0x40000000)/4 )];
     if(a==0x40021000)v|=(v&1)<<1|(v>>24&1)<<25; if(a==0x40021004)v=(v&~0xc)|((v&3)<<2);
-    if(a==0x40012408)v&=~0xc; if(a==0x40013800)v=0xC0|(rxh!=rxt&&cyc>=nextrx?0x20:0);
-    if(a==0x40013804){u8 b=0;if(rxh!=rxt){b=rxq[rxh++];nextrx=cyc+72000/11;}return b;}
+    if(a==0x40012408)v&=~0xc; if(a==0x40013800)v=0xC0|(rpump(),rhave?0x20:0);
+    if(a==0x40013804){rpump();rhave=0;return rheld;}
     if(a==0x4002200C)v=0x20;if(a==0x40022010)v=fctrl;
     return v;}
   if(a==0xE000E010){ if(stk_en&&cyc-stk_t0>=stk_load){stk_flag=1;stk_t0+=stk_load+1;} u32 v=(stk_en?1:0)|4|(stk_flag?0x10000:0);stk_flag=0;return v;}
@@ -239,23 +239,23 @@ static u32 bps[16];static int nbp;
 static void step(void){
   if(tmr1on&&cyc>=tnext){tnext+=72000;pendT=1;}
   if(t14on&&cyc>=t14n){t14n+=periph[0x202C/4]+1;if(periph[0x200C/4]&1)pend14=1;}
-  if(rxh!=rxt&&cyc>=nextrx)pendU=1;
+  if(rxh!=rxt||rhave){rpump();if(rhave)pendU=1;}
   if(!ipsr&&!primask){if(pendT&&nvic>>13&1){pendT=0;enter(29);}else if(pendU&&nvic>>27&1){pendU=0;enter(43);}else if(pend14&&nvic>>19&1){pend14=0;enter(35);}}
   if(P[0].odt>>5&1)litc++;
   u32 pc=R[15];curpc=pc;
-  u8*pm=pc-0x20000000<0x3ffc?ram+(pc-0x20000000):fl+(pc-0x08000000);	// a program in RAM runs too
-  if(pc-0x20000000>=0x3ffc&&(pc<BASE||pc>=BASE+flsize)){printf("PC out of image %08x lr=%08x\n",pc,R[14]);faults++;exit(4);}
+  if(pc<BASE||pc>=BASE+flsize){printf("PC out of image %08x lr=%08x\n",pc,R[14]);faults++;exit(4);}
   for(int i=0;i<nbp;i++)if(pc==bps[i])printf("BP %08x r0=%x r1=%x r2=%x r3=%x r4=%x r5=%x lr=%08x t=%.1f\n",pc,R[0],R[1],R[2],R[3],R[4],R[5],R[14],cyc/72000.0);
-  u32 h=pm[0]|pm[1]<<8;bool ex=1;inIT=0;
+  u32 h=fl[pc-0x08000000]|fl[pc-0x08000000+1]<<8;bool ex=1;inIT=0;
   if(itst){inIT=1;ex=cond(itst>>4);if((itst&7)==0)itst=0;else itst=(itst&0xe0)|((itst<<1)&0x1f);}
   cyc++;ninst++;
-  if((h>>11)>=0x1d){u32 l=pm[2]|pm[3]<<8;R[15]=pc+4;if(ex)t32(h,l);}
+  if((h>>11)>=0x1d){u32 l=fl[pc-0x08000000+2]|fl[pc-0x08000000+3]<<8;R[15]=pc+4;if(ex)t32(h,l);}
   else{R[15]=pc+2;if(ex)t16(h);}
   if(R[13]<minsp)minsp=R[13];
 }
 static double wall(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec*1000.+t.tv_nsec/1e6;}
 static int idle=8; static long cutat;
-static void ptyrun(void){ptyact=cyc+72000000ull*20;u64 nx=0,c0=cyc;double w0=wall();while((s64)(cyc-ptyact)<(s64)72000000*idle){if(cutat&&fprog+sfprog>=cutat){puts("CUT");return;}if(cyc>=nx){nx=cyc+36000;u8 t[256];int k=read(ptyfd,t,256);if(k>0){if(rxh==rxt){rxh=rxt=0;nextrx=cyc;}for(int i=0;i<k;i++)rxq[rxt++]=t[i];ptyact=cyc;}else if(rxh==rxt){double d=(cyc-c0)/72000.-(wall()-w0);if(d>1)usleep(500);else if(d<-50){c0=cyc;w0=wall();}}}step();}}
+static void rpump(void){while(rxh!=rxt&&cyc>=nextrx){u8 b=rxq[rxh++];if(rhave){rlost++;fprintf(stderr,"LOST byte at %.2f ms pc=%08x\n",cyc/72000.,R[15]);}else{rhave=1;rheld=b;}nextrx+=6250;}}
+static void ptyrun(void){ptyact=cyc+72000000ull*20;u64 nx=0,c0=cyc;double w0=wall();while((s64)(cyc-ptyact)<(s64)72000000*idle){if(cutat&&fprog+sfprog>=cutat){puts("CUT");return;}if(cyc>=nx){nx=cyc+36000;u8 t[256];int k=read(ptyfd,t,256);if(k>0){if(rxh==rxt){rxh=rxt=0;nextrx=cyc+6250;}for(int i=0;i<k;i++)rxq[rxt++]=t[i];ptyact=cyc;}else if(rxh==rxt){double d=(cyc-c0)/72000.-(wall()-w0);if(d>1)usleep(500);else if(d<-50){c0=cyc;w0=wall();}}}step();}}
 static void run(double ms){u64 e=cyc+(u64)(ms*72000);while(cyc<e)step();}
 static void shot(const char*f){FILE*o=fopen(f,"wb");int Sx=4;fprintf(o,"P6\n%d %d\n255\n",160*Sx,97*Sx);for(int y=96;y>=0;y--)for(int k=0;k<Sx;k++)for(int x=0;x<160;x++){u16 v=lcd[y][x];if(idm)v=(v&0x8000?0xf800:0)|(v&0x400?0x7e0:0)|(v&0x10?0x1f:0);u8 r=(v&31)<<3,g=(v>>5&63)<<2,b=(v>>11)<<3;if(getenv("RGB")){u8 t=r;r=b;b=t;}for(int s=0;s<Sx;s++){fputc(r,o);fputc(g,o);fputc(b,o);}}fclose(o);}
 static int kidx(const char*k){static const char*n[]={"MENU","1","4","7","UP","2","5","8","DOWN","3","6","9","EXIT","*","0","#"};for(int i=0;i<16;i++)if(!strcmp(n[i],k))return i;return -1;}

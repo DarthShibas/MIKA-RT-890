@@ -21,7 +21,6 @@
 #include <stdint.h>
 
 void UI_DrawSettingOptionEx(const char *pString, uint8_t Length, uint8_t Index);
-void UI_DrawSettingOption(const char *pString, uint8_t Index);
 void UI_DrawSettingRoger(uint8_t Index);
 void UI_DrawDtmfMode(uint8_t Index);
 void UI_DrawDtmfSelect(uint8_t Index);

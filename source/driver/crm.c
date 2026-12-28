@@ -26,46 +26,6 @@ static const uint8_t gClockShiftTable[] = {
 	6, 7, 8, 9,
 };
 
-static void EnablePLL(void)
-{
-	uint32_t i;
-
-	// Enable HICK
-	CRM->ctrl_bit.hicken = 1;
-
-	for (i = 0; i != 0xFFFF; i++) {
-		if (CRM->ctrl_bit.hickstbl) {
-			// HICK stable
-			break;
-		}
-	}
-	if (CRM->ctrl_bit.hickstbl) {
-		// HICK stable
-		FLASH->psr = 0x152;
-		CRM->cfg = CRM->cfg;
-		// Clear apb2div
-		CRM->cfg_bit.apb2div = 0;
-		CRM->cfg = CRM->cfg;
-		// Clear ahbdiv
-		CRM->cfg_bit.ahbdiv = 0;
-		//CRM->cfg &= 0xFFFFF8FF;
-		CRM->cfg = CRM->cfg;
-		// Clear pllrcs, pllhextdiv, pllmult_l, pllmult_h
-		CRM->cfg &= 0x1FC0FFFF;
-		// Set pllmult_h = 1, pllmult_l = 1
-		CRM->cfg |= 0x20040000; // 72MHz
-		//CRM->cfg |= 0x20340000; // 120MHz
-		CRM->ctrl_bit.pllen = 1;
-		while (CRM->ctrl_bit.pllstbl == 0) {
-			// PLL not stable
-		}
-		CRM->cfg_bit.sclksel = CRM_SCLK_HICK;
-		CRM->cfg_bit.sclksel = CRM_SCLK_PLL;
-		while (CRM->cfg_bit.sclksts != CRM_SCLK_PLL) {
-		}
-	}
-}
-
 //
 
 void CRM_GetCoreClock(void)

@@ -19,10 +19,8 @@
 #include "driver/bk4819.h"
 #include "driver/delay.h"
 #include "helper/dtmf.h"
-#include "helper/helper.h"
 #include "misc.h"
 #include "radio/data.h"
-#include "radio/hardware.h"
 #include "radio/settings.h"
 #include "ui/gfx.h"
 #include "ui/helper.h"
@@ -71,7 +69,6 @@ bool DATA_ReceiverCheck(void)
 			FSK[(i * 2) + 0] = (Data >> 8) & 0xFFU;
 			FSK[(i * 2) + 1] = (Data >> 0) & 0xFFU;
 		}
-		// BK4819_SetAF(BK4819_AF_MUTE);
 		DrawReceivedFSKID();
 		gFskDataReceived = true;
 		BK4819_WriteRegister(0x3F, 0x0000);

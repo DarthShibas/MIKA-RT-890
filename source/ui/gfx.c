@@ -15,7 +15,6 @@
  */
 
 #include "driver/st7735s.h"
-#include "misc.h"
 #include "radio/settings.h"
 #include "ui/gfx.h"
 #include "ui/theme.h"

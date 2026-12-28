@@ -15,7 +15,7 @@
  */
 
 #include "app/flashlight.h"
-	#include "app/fm.h"
+#include "app/fm.h"
 #include "app/menu.h"
 #include "app/radio.h"
 #include "driver/audio.h"
@@ -32,11 +32,10 @@
 #include "task/keyaction.h"
 #include "task/keys.h"
 #include "task/lock.h"
-	#include "task/noaa.h"
+#include "task/noaa.h"
 #include "task/screen.h"
 #include "task/vox.h"
 #include "ui/dialog.h"
-#include "ui/gfx.h"
 #include "ui/helper.h"
 #include "ui/main.h"
 #include "ui/vfo.h"
@@ -183,9 +182,6 @@ void MAIN_KeyHandler(KEY_t Key)
 							RADIO_Tune(gSettings.CurrentVfo);
 						}
 					} else {
-						// TODO: Logic is correct but doesn't make sense
-						// gSettings.StandbyArea = (Key + 1) & 1;
-						// SETTINGS_SaveGlobals();
 						gManualScanDirection = (Key == KEY_DOWN);
 						gScanParked = false;
 						gForceScan = true;

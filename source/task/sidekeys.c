@@ -14,9 +14,6 @@
  *     limitations under the License.
  */
 
-#include "app/flashlight.h"
-#include "app/radio.h"
-	#include "app/fm.h"
 #include "driver/beep.h"
 #include "driver/key.h"
 #include "driver/pins.h"
@@ -24,7 +21,6 @@
 #include "misc.h"
 #include "radio/scheduler.h"
 #include "radio/settings.h"
-#include "task/alarm.h"
 #include "task/keyaction.h"
 #include "task/sidekeys.h"
 #include "task/vox.h"

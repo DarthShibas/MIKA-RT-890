@@ -15,20 +15,15 @@
  *     limitations under the License.
  */
 
-#ifndef AM_FIXH
+#ifndef TASK_AM_FIX_H
+#define TASK_AM_FIX_H
 
 #include <stdint.h>
-#include <stdbool.h>
 
-	extern int16_t rssi_gain_diff[2];
-    extern volatile uint16_t gAmFixCountdown;
+extern int16_t rssi_gain_diff[2];
+extern volatile uint16_t gAmFixCountdown;
 
-	void AM_fix_init(void);
-	void AM_fix_reset(const int vfo);
-	void Task_AM_fix(void);
-	#ifdef ENABLE_AM_FIX_SHOW_DATA
-		void AM_fix_print_data(const int vfo, char *s);
-	#endif
-		
+void AM_fix_init(void);
+void Task_AM_fix(void);
 
 #endif

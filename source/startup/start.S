@@ -20,10 +20,8 @@
 	.global HandlerReset
 	.global Main
 
-	.global BOARD_FLASH_Init
 	.global BSS_Init
 
-	.global SystickHandler
 	.weak SystickHandler
 
 	.global HandlerTMR1_BRK_OVF_TRG_HALL

@@ -16,7 +16,7 @@
 
 #include <string.h>
 #include "app/css.h"
-	#include "app/fm.h"
+#include "app/fm.h"
 #include "app/radio.h"
 #include "driver/audio.h"
 #include "driver/key.h"
@@ -26,10 +26,8 @@
 #include "radio/channels.h"
 #include "radio/scheduler.h"
 #include "radio/settings.h"
-#include "ui/helper.h"
-	#include "ui/noaa.h"
+#include "ui/noaa.h"
 #include "ui/vfo.h"
-#include "ui/gfx.h"
 
 static const ChannelInfo_t VfoTemplate[2] = {
 	{
@@ -149,11 +147,6 @@ void CHANNELS_NextChannelVfo(uint8_t Key)
 		}
 		pInfo->TX.Frequency = pInfo->RX.Frequency;
 		gVfoInfo[gSettings.CurrentVfo].Frequency = pInfo->RX.Frequency;
-		// if (pInfo->RX.Frequency < 13600000) {
-		// 	pInfo->gModulationType = 1;
-		// } else {
-		// 	pInfo->gModulationType = 0;
-		// }
 	} else {
 		if (Key == KEY_UP) {
 			pInfo->TX.Frequency += gFrequencyStep;
@@ -244,11 +237,6 @@ void CHANNELS_UpdateVFOFreq(uint32_t Frequency)
 	if (Frequency >= 1000000 && Frequency <= 130000000) {
 		if (!gFrequencyReverse) {
 			gVfoState[gSettings.CurrentVfo].RX.Frequency = Frequency;
-			// if (Frequency < 13600000) {
-			// 	gVfoState[gSettings.CurrentVfo].gModulationType = 1;
-			// } else {
-			// 	gVfoState[gSettings.CurrentVfo].gModulationType = 0;
-			// }
 		}
 		gVfoState[gSettings.CurrentVfo].TX.Frequency = Frequency;
 		CHANNELS_SaveChannel(gSettings.CurrentVfo ? 1000 : 999, &gVfoState[gSettings.CurrentVfo]);

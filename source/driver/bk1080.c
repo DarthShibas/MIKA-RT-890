@@ -18,7 +18,6 @@
 #include "driver/bk1080.h"
 #include "driver/delay.h"
 #include "driver/pins.h"
-#include "driver/speaker.h"
 #include "misc.h"
 
 static const uint16_t InitTable[] = {

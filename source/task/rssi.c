@@ -23,10 +23,9 @@
 #include "radio/scheduler.h"
 #include "task/noaa.h"
 #include "task/rssi.h"
-#include "task/scanner.h"
 #include "task/vox.h"
 #include "ui/helper.h"
-	#include "ui/noaa.h"
+#include "ui/noaa.h"
 
 enum {
 	STATUS_NO_TONE = 0,

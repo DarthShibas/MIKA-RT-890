@@ -49,12 +49,6 @@ static void SendRaw(uint16_t Data)
 	gpio_bits_set(GPIOC, BOARD_GPIOC_LCD_CS);
 }
 
-static void WritePixel(uint16_t Color)
-{
-	ST7735S_SendCommand(ST7735S_CMD_RAMWR);
-	ST7735S_SendU16(Color);
-}
-
 void ST7735S_SendCommand(ST7735S_Command_t Command)
 {
 	gpio_bits_reset(GPIOF, BOARD_GPIOF_LCD_DCX);
@@ -124,11 +118,6 @@ void ST7735S_Init(void)
 	};
 	uint8_t i, Count;
 
-	// Not used?
-	//DAT_20001118 = 0xFFFF;
-	//gColorBackground = COLOR_RGB(0, 0, 0);
-	//gColorForeground = COLOR_RGB(31, 63, 31);
-
 	gpio_bits_set(GPIOF, GPIO_PINS_0);
 	DELAY_WaitMS(1);
 
@@ -150,20 +139,3 @@ void ST7735S_Init(void)
 	ST7735S_SendCommand(ST7735S_CMD_DISPON);
 }
 
-void ST7735S_SetAddrWindow(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1)
-{
-	ST7735S_SendCommand(ST7735_RASET);
-	ST7735S_SendData(0x00);
-	ST7735S_SendData(x0);
-	ST7735S_SendData(0x00);
-	ST7735S_SendData(x1);
-
-	ST7735S_SendCommand(ST7735_CASET);
-	ST7735S_SendData(0x00);
-	ST7735S_SendData(y0);
-	ST7735S_SendData(0x00);
-	ST7735S_SendData(y1);
-
-	ST7735S_SendCommand(ST7735_RAMWR);
-	Row = y0;
-}

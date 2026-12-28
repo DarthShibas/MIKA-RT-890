@@ -25,7 +25,6 @@
 static volatile bool bAudioSpeakerEnable;
 static bool bPauseTimer;
 
-static uint8_t g_Unused;
 
 static volatile uint32_t AudioEndPosition;
 static uint32_t AudioFlashOffset;
@@ -160,7 +159,6 @@ void AUDIO_PlaySample(uint16_t SampleRate, uint32_t Offset)
 	AudioFlashOffset = Offset;
 	SFLASH_Read(gFlashBuffer, Offset, 0x2000);
 	AudioEndPosition = 0x4000;
-	g_Unused = 0;
 	SampleReadPosition = 0;
 	SampleCurrentByte = 0;
 	SamplePreviousByte = 0;

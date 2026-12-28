@@ -16,7 +16,6 @@
 
 #include "driver/key.h"
 #include "app/radio.h"
-#include "driver/key.h"
 #include "misc.h"
 #include "radio/channels.h"
 #include "task/noaa.h"

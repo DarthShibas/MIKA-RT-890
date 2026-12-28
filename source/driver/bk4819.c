@@ -21,17 +21,12 @@
 #include "driver/delay.h"
 #include "driver/pins.h"
 #include "driver/speaker.h"
-#include "helper/helper.h"
 #include "misc.h"
 #include "radio/settings.h"
 
 enum {
 	GPIO_FILTER_UHF     = 1U << 5,
-#ifdef PCB_VER_2_1
-	GPIO_FILTER_VHF     = 1U << 3,
-#else
-	GPIO_FILTER_VHF	    = 1U << 6,
-#endif
+	GPIO_FILTER_VHF     = 1U << 6,	// circuit board 2.0
 	GPIO_FILTER_UNKWOWN = 1U << 7,
 };
 
@@ -472,7 +467,6 @@ void BK4819_ResetFSK(void)
 {
 	BK4819_WriteRegister(0x3F, 0x0000);
 	BK4819_WriteRegister(0x59, 0x0028);
-	//BK4819_WriteRegister(0x30, 0x0000);
 }
 
 void BK4819_StartAudio(void)

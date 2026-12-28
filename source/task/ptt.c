@@ -15,7 +15,7 @@
  */
 
 #include "app/flashlight.h"
-	#include "app/fm.h"
+#include "app/fm.h"
 #include "app/radio.h"
 #include "driver/beep.h"
 #include "driver/pins.h"
@@ -30,7 +30,6 @@
 #include "task/vox.h"
 #include "ui/dialog.h"
 #include "ui/gfx.h"
-#include "ui/helper.h"
 #include "ui/main.h"
 
 static uint8_t gPttCounter;

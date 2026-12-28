@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-# Clang front end for the RT-890 build: drops GCC-only options and adds the small library
+# Clang for the RT-890: the processor, and the small library when linking
 import sys,subprocess,os
 T=os.path.dirname(os.path.abspath(__file__))
-drop=('--specs=','-finline-limit','-fmerge-all')
-link='-c' not in sys.argv
-a=['-Oz' if x=='-Os' else x for x in sys.argv[1:] if not x.startswith(drop)]
-cmd=['clang','--target=thumbv7em-none-eabi','-mfloat-abi=soft','-isystem',T+'/include','-ffreestanding','-Wno-unknown-warning-option','-Wno-error','-fomit-frame-pointer']
-if link: cmd+=['-nostdlib','-fuse-ld=lld']; a+=[T+'/mini.o','-Wl,-mllvm,-inline-threshold=-5,--icf=all']
-sys.exit(subprocess.call(cmd+a))
+cmd=['clang','--target=thumbv7em-none-eabi','-mfloat-abi=soft','-isystem',T+'/include','-ffreestanding','-fomit-frame-pointer',*sys.argv[1:]]
+if '-c' not in sys.argv: cmd+=['-nostdlib','-fuse-ld=lld',T+'/mini.o','-Wl,-mllvm,-inline-threshold=-5,--icf=all']
+sys.exit(subprocess.call(cmd))

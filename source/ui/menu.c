@@ -22,7 +22,6 @@
 #include "radio/channels.h"
 #include "radio/settings.h"
 #include "task/keyaction.h"
-#include "task/sidekeys.h"
 #include "ui/gfx.h"
 #include "ui/helper.h"
 #include "ui/menu.h"
@@ -62,11 +61,6 @@ static void Options(const char *pList, uint8_t Index, uint8_t Count, uint8_t Len
 void UI_DrawSettingOptionEx(const char *pString, uint8_t Length, uint8_t Index)
 {
 	UI_DrawString(24, 48 - (Index * 24), pString, Length);
-}
-
-void UI_DrawSettingOption(const char *pString, uint8_t Index)
-{
-	UI_DrawString(24, 48 - (Index * 24), pString, 16);
 }
 
 void UI_DrawSettingRoger(uint8_t Index)

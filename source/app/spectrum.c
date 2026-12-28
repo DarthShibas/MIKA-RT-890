@@ -27,7 +27,6 @@
 #include "driver/pins.h"
 #include "driver/speaker.h"
 #include "helper/helper.h"
-#include "helper/inputbox.h"
 #include "misc.h"
 #include "radio/channels.h"
 #include "radio/settings.h"

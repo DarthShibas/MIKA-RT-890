@@ -5,7 +5,10 @@
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
 
-> **New versions are tested in an emulator before they are published.** Use at your own risk and make the full backup first.
+> **Tested on a real radio with v3.5 to v3.11:** power with a watt meter, audio, a repeater, tone squelch, what must not transmit, scanning, FM
+> radio, the standby lamp, and reading and writing with KITSUNE CPS. **The weather alert has only been tried in an emulator so far.** Use at
+> your own risk and make the full backup first.
+>
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
 
 ![Start picture, main screen, spectrum, weather radio, FM radio, PC LINK, power and menu](images/screens.png)
@@ -31,7 +34,8 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Scan lists with names. Scanning takes only channels marked Scan; EXIT stays on the station you hear
 - PC LINK screen while a computer reads or writes
 - A very dim white-on-black standby screen when the backlight goes off (menu 32)
-- Battery in percent, as on the RT-752
+- Battery in percent, averaged so that it doesn't jump. 8.2 V is full. The volts are on the start picture, and on the main screen when it shows one
+  VFO only
 - The green lamp flashes every 5 seconds in standby. Menu 84 switches that off, menu 19 the flashing while scanning
 - Copy frequency, VOX, DTMF, reverse, CTCSS and DCS, dual watch, transmit time limit, flashlight
 - If it can't transmit, the screen says why
@@ -58,6 +62,8 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 touches, so an update can always be repeated.
 
 **In a browser instead:** https://spm81.github.io/Multi-UVTools/ (Firefox 151+, Chrome or Edge), with the file in `firmware/`.
+
+**If channels are gone:** Backups… in KITSUNE CPS has a copy from before every write. Open one and choose Write radio.
 
 **Going back:** install the other firmware's .bin the same way.
 
@@ -90,14 +96,16 @@ All settings are in the radio's menu and in KITSUNE CPS, with the same names.
 | 2 m | **1.1 W** | **2.5 W** | **4.5 W** |
 | 70 cm | **1.1 W** | **2.8 W** | **3.7 W** |
 
-Bold is measured on one radio, on 146.52 and 446 MHz. Low on 70 cm also gave 1.41 W on 430, 1.11 W on 440 and 1.01 W on 449 MHz.
+Bold is measured on one radio, on 146.52 and 446 MHz. Low on 70 cm also gave 1.41 W on 430, 1.11 W on 440,
+0.81 W on 443.1 and 1.01 W on 449 MHz.
 GMRS channels 8 to 14 (467.5625 to 467.7125 MHz) always transmit narrow, with **0.45 W** measured, because the FCC's rules allow half
 a watt there.
 
 ## When it transmits
 
 - Receive only below 136 MHz, from 174 to 240 MHz, above 560 MHz and on the weather channels. On 1.25 m only 0.07 W came out, so it is off
-- Menu 14 saves channels outside the US amateur bands and GMRS as receive only. The CPS can change that
+- 240 to 400 MHz and 480 to 560 MHz only with their switches under "Transmit allowed" on the Settings page of KITSUNE CPS
+- Menu 10 saves channels outside the US amateur bands and GMRS as receive only. The CPS can change that
 - If the program crashes or hangs, the transmitter goes off and the radio restarts
 
 Transmit only where you are licensed to.
@@ -111,7 +119,7 @@ Transmit only where you are licensed to.
 ## Build
 
 `source/build.sh` makes the same file as in `firmware/`, byte for byte, with clang 18. `source/toolchain/emu890.c` is the emulator
-used for testing. `tools/check_page.py` checks that this page belongs to the current version.
+used for testing; it loses bytes from the cable when the firmware is too slow for them, as the radio does. `tools/check_page.py` checks that this page belongs to the current version.
 
 ## The other radios
 

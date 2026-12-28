@@ -75,16 +75,6 @@ typedef struct
 //
 // these 4 tables need a measuring/calibration update
 //
-//
-// QUESTION: why do I have to surround the negative numbers in brackets ???
-//           if I don't add the brackets, reading the table returns unexpected/different values !!!
-//
-//
-////	static const int16_t lna_short_dB[] = {  -19,   -16,   -11,     0};   // was (but wrong)
-//	static const int16_t lna_short_dB[] = { (-33), (-30), (-24),    0};   // corrected'ish
-//	static const int16_t lna_dB[]       = { (-24), (-19), (-14), ( -9), (-6), (-4), (-2), 0};
-//	static const int16_t mixer_dB[]     = { ( -8), ( -6), ( -3),    0};
-//	static const int16_t pga_dB[]       = { (-33), (-27), (-21), (-15), (-9), (-6), (-3), 0};
 
 // lookup table is hugely easier than writing code to do the same
 //
@@ -207,10 +197,8 @@ uint8_t hold_counter[2] = {0, 0};
 int16_t rssi_gain_diff[2] = {0, 0};
 
 // used to limit the max RF gain
-unsigned int max_index = ARRAY_SIZE(gain_table) - 1;
-
-	// -89 dBm, any higher and the AM demodulator starts to saturate/clip/distort
-	const int16_t desired_rssi = (-89 + 160) * 2;
+// -89 dBm, any higher and the AM demodulator starts to saturate/clip/distort
+static const int16_t desired_rssi = (-89 + 160) * 2;
 
 void AM_fix_init(void)
 {	// called at boot-up
@@ -230,7 +218,7 @@ void AM_fix_init(void)
 // won't/don't do it for itself, we're left to bodging it ourself by
 // playing with the RF front end gain setting
 //
-void Task_AM_fix()
+void Task_AM_fix(void)
 {
 	if(gAmFixCountdown != 0 || !gExtendedSettings.AmFixEnabled) {
 		return;
@@ -285,13 +273,8 @@ void Task_AM_fix()
 				while (index > 1)
 					if (gain_table[--index].gain_dB <= desired_gain_dB)
 						break;
-
-				//index = (gain_table_index[vfo] + index) / 2;  // easy does it
 			} else {	// incrementally reduce the gain .. taking it slow improves noise/spike immunity
 
-//				if (index >= (1 + 3) && diff_dB >= 3)
-//					index -= 3;  // faster gain reduction
-//				else
 				if (index > 1) {
 					index--;     // slow step-by-step gain reduction
 				}

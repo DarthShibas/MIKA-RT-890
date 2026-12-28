@@ -33,7 +33,6 @@
 #include "radio/settings.h"
 #include "task/cursor.h"
 #include "task/keyaction.h"
-#include "task/sidekeys.h"
 #include "ui/dialog.h"
 #include "ui/gfx.h"
 #include "ui/helper.h"

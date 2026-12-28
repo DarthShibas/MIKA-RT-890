@@ -17,20 +17,16 @@
 #include <string.h>
 #include "app/fm.h"
 #include "app/radio.h"
-#include "driver/beep.h"
 #include "driver/bk1080.h"
 #include "driver/delay.h"
 #include "driver/pins.h"
 #include "driver/speaker.h"
-#include "driver/st7735s.h"
-#include "helper/helper.h"
 #include "helper/inputbox.h"
 #include "misc.h"
 #include "radio/settings.h"
 #include "ui/gfx.h"
 #include "ui/helper.h"
 #include "ui/main.h"
-#include "ui/theme.h"
 
 static bool bLowerBand;
 static uint8_t Volume;
@@ -50,7 +46,6 @@ static uint16_t AdjustFrequency(uint32_t Frequency)
 		Base = 760;
 	}
 
-	// TODO: Original has some dodgy signed division by 1
 	return (uint16_t)(Frequency - Base);
 }
 

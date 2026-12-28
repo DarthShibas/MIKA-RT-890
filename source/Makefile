@@ -1,10 +1,7 @@
 TARGET = firmware
 
-# 1 for radios with circuit board 2.1
-PCB_VER_2_1			?= 0
-
-
 OBJS =
+
 # Startup files
 OBJS += startup/start.o
 OBJS += startup/init.o
@@ -100,51 +97,16 @@ OBJS += ui/vfo.o
 
 OBJS += main.o
 
-ifeq ($(OS),Windows_NT)
-TOP := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
-else
 TOP := $(shell pwd)
-endif
-
 SDK := $(TOP)/external/SDK
-LINKER_SCRIPT := $(SDK)/libraries/cmsis/cm4/device_support/startup/gcc/linker/AT32F421x8_FLASH.ld
 
-AS = arm-none-eabi-as
-CC = arm-none-eabi-gcc
-LD = arm-none-eabi-gcc
-OBJCOPY = arm-none-eabi-objcopy
-OBJDUMP = arm-none-eabi-objdump
-SIZE = arm-none-eabi-size
+# build.sh sets CC, LD, AS, OBJCOPY and SIZE: clang, by way of toolchain/cc
+OBJCOPY = llvm-objcopy
+SIZE = llvm-size
 
-GIT_HASH_TMP := MIKA-2.1
-
-ifeq ($(GIT_HASH_TMP),)
-GIT_HASH := "NOGIT"
-else
-GIT_HASH := $(GIT_HASH_TMP)
-endif
-
-ASFLAGS = -mcpu=cortex-m4
-CFLAGS = -Os -Wall -mcpu=cortex-m4 -fno-builtin -fshort-enums -fno-delete-null-pointer-checks -std=c2x -MMD
+CFLAGS = -Oz -Wall -mcpu=cortex-m4 -flto -fno-builtin -fshort-enums -fno-delete-null-pointer-checks -ffunction-sections -std=c2x -MMD
 CFLAGS += -DAT32F421C8T7
-CFLAGS += -DGIT_HASH=\"$(GIT_HASH)\"
-LDFLAGS = -mcpu=cortex-m4 -nostartfiles -Wl,-T,firmware.ld
-
-CFLAGS += --specs=nano.specs
-LDFLAGS += --specs=nano.specs
-
-CFLAGS += -ffunction-sections
-LDFLAGS += -Wl,--gc-sections
-
-CFLAGS += -finline-limit=0
-
-CFLAGS += -fmerge-all-constants
- 
-ifeq ($(DEBUG),1)
-ASFLAGS += -g
-CFLAGS += -g
-LDFLAGS += -g
-endif
+LDFLAGS = -mcpu=cortex-m4 -flto -Oz -Wl,-T,firmware.ld -Wl,--gc-sections
 
 INC =
 INC += -I $(TOP)
@@ -152,38 +114,21 @@ INC += -I $(SDK)/libraries/cmsis/cm4/device_support
 INC += -I $(SDK)/libraries/cmsis/cm4/core_support/
 INC += -I $(SDK)/libraries/drivers/inc/
 
-LIBS =
-
 DEPS = $(OBJS:.o=.d)
-
-ifeq ($(PCB_VER_2_1),1)
-CFLAGS += -DPCB_VER_2_1
-endif
-CFLAGS += -flto
 
 all: $(TARGET)
 	$(OBJCOPY) -O binary $< $<.bin
 	python3 -c "d=open('$<.bin','rb').read();assert len(d)<=60416,'too big';print('used',len(d),'of 60416');open('$<.bin','wb').write(d+bytes(max(0,60416-len(d))))"
 	$(SIZE) $<
 
-ctags:
-	ctags -R -f .tags .
-
-ui/version.o: .FORCE
-
 $(TARGET): $(OBJS)
-	$(LD) $(LDFLAGS) $^ -o $@ $(LIBS)
-
-# The RAM-resident multiboot code is checked object by object: never LTO it.
-driver/mb_ram.o: CFLAGS += -fno-lto
+	$(LD) $(LDFLAGS) $^ -o $@
 
 %.o: %.c
 	$(CC) $(CFLAGS) $(INC) -c $< -o $@
 
 %.o: %.S
-	$(AS) $(ASFLAGS) $< -o $@
-
-.FORCE:
+	$(AS) $< -o $@
 
 -include $(DEPS)
 

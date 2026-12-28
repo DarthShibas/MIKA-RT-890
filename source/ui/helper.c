@@ -20,18 +20,15 @@
 #include "app/radio.h"
 #include "driver/battery.h"
 #include "driver/st7735s.h"
-#include "driver/bk4819.h"
 #include "helper/dtmf.h"
 #include "helper/helper.h"
 #include "helper/inputbox.h"
 #include "misc.h"
-#include "radio/scheduler.h"
 #include "radio/settings.h"
 #include "ui/font.h"
 #include "ui/gfx.h"
 #include "ui/helper.h"
 #include "ui/main.h"
-#include "ui/menu.h"
 #include "ui/theme.h"
 #include "ui/vfo.h"
 
@@ -368,7 +365,6 @@ void ConvertRssiToDbm(uint16_t Rssi) {
 		uint8_t bNeg;
 		uint16_t len;
 
-		//RXdBM = (Rssi >> 1) - 160;
 		//RXdBM = (Rssi >> 1) - 160 - 17; //17dBm in excess mesured with RF generator
 		RXdBM = (Rssi >> 1) - 177;
 

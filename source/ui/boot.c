@@ -1,5 +1,4 @@
 /* MIKA for the Radtel RT-890. Copyright 2026 The MIKA Project. Apache License 2.0, see LICENSE. */
-#include "driver/battery.h"
 #include "driver/beep.h"
 #include "driver/delay.h"
 #include "driver/speaker.h"

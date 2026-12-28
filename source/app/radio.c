@@ -15,16 +15,14 @@
  */
 
 #include "app/css.h"
-	#include "app/fm.h"
+#include "app/fm.h"
 #include "app/radio.h"
 #include "app/update.h"
 #include "driver/beep.h"
 #include "driver/bk4819.h"
 #include "driver/delay.h"
-#include "driver/key.h"
 #include "driver/pins.h"
 #include "driver/speaker.h"
-#include "driver/uart.h"
 #include "helper/dtmf.h"
 #include "helper/helper.h"
 #include "helper/inputbox.h"
@@ -33,8 +31,8 @@
 #include "radio/scheduler.h"
 #include "radio/settings.h"
 #include "task/alarm.h"
-	#include "task/noaa.h"
-	#include "ui/noaa.h"
+#include "task/noaa.h"
+#include "ui/noaa.h"
 #include "task/ptt.h"
 #include "task/am-fix.h"
 #include "task/scanner.h"
@@ -279,7 +277,7 @@ void RADIO_StartRX(void)
 	BK4819_StartAudio();
 	if (!gFrequencyDetectMode) {
 		DTMF_ClearString();
-		DTMF_FSK_InitReceive(0);
+		DTMF_FSK_InitReceive();
 		VOX_Timer = 0;
 		Task_UpdateScreen();
 		SCREEN_TurnOn();
@@ -531,12 +529,6 @@ void RADIO_EndTX(void)
 	if (gDTMF_Settings.Mode == DTMF_MODE_TX_END || gDTMF_Settings.Mode == DTMF_MODE_TX_START_END) {
 		DTMF_PlayContact(&gDTMF_Contacts[gDTMF_Settings.Select]);
 	}
-	// if (gSettings.RogerBeep == 3) {
-	// 	BK4819_EnableFFSK1200(true);
-	// 	DATA_SendDeviceName();
-	// 	BK4819_EnableFFSK1200(false);
-	// 	BK4819_ResetFSK();
-	// } else
 	if (gSettings.RogerBeep && gSettings.RogerBeep != 3) {
 		PlayRogerBeep(gSettings.RogerBeep);
 	}

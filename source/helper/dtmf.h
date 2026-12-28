@@ -51,7 +51,7 @@ extern DTMF_Settings_t gDTMF_Settings;
 extern DTMF_String_t gDTMF_Contacts[16];
 extern volatile bool gDTMF_Playing;
 
-void DTMF_FSK_InitReceive(uint8_t Unused);
+void DTMF_FSK_InitReceive(void);
 char DTMF_GetCharacterFromKey(uint8_t Key);
 void DTMF_PlayTone(uint8_t Key);
 void DTMF_PlayContact(const DTMF_String_t *pContact);

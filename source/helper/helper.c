@@ -14,7 +14,6 @@
  *     limitations under the License.
  */
 
-#include "app/fm.h"
 #include "driver/backlight.h"
 #include "driver/pins.h"
 #include "driver/st7735s.h"
