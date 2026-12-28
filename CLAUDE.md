@@ -42,6 +42,13 @@ transmits**, **What it can't do**, **Build**, **The other radios**, **License**.
 - **Every setting and button is in KITSUNE CPS too**, with the same name
 - Where a radio can't do one of these, its page says so
 
+## Working with the owner
+
+- **Don't ask for power measurements** on the radios we have (decided December 27, 2026): RT-4D, RT-890, RT-752, UV60D, UV-13 Pro. The powers
+  stay as they are. What wasn't measured stays marked as calculated on the pages. Other tests are fine
+- A new radio gets basic tests
+- One radio at a time. Don't start on another one, or bring one up, until the owner says so
+
 ## Always
 
 - Plain English, for people who use radios. Say honestly what was measured, what was tried on a real radio, and what only in an emulator
