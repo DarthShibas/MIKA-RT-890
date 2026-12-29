@@ -2,6 +2,18 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.16
+
+- **The spectrum scans the whole band by itself and stops at its end:** when you open it, in another band (2 and 5), and when UP or DOWN is held.
+  A signal doesn't stop it on the way. The screen says SCAN and how far it is, and then how many peaks there are
+- **UP and DOWN go from peak to peak** and play what is there, from the last one on to the first. If a peak has gone silent, it says HOLD and
+  waits until it comes back
+- **6 and 9 go from 0 to 40 dB above the noise,** 3 dB each; held, they keep going. Before, 6 dB was the lowest. The red line moves at once,
+  and the number is at the top right for a moment
+- "SEARCH" is now called "SCAN". 7 makes it silent, and the picture stays
+- The spectrum works the same way on every MIKA and KITSUNE radio now
+- Tested in an emulator, not on a real radio yet
+
 ## v3.15
 
 - **A and B have a zone each,** such as Local on A and SHTF on B. Hold `*` or go to menu 14 for the zone of the side in use: the screen says Zone A or Zone B.

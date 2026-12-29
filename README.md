@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.15 for the Radtel RT-890
+# MIKA v3.16 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
@@ -9,8 +9,8 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 > **v3.15 runs on a real radio, with a different zone on A and on B.** Tested there with v3.5 to v3.15: power with a watt meter,
 > audio, a repeater, tone squelch, what must not transmit, scanning, FM radio, the standby lamp, zones, the full backup, and
-> reading and writing channels with KITSUNE CPS. The weather alert was tried in an emulator only. Use at your own risk and make
-> the full backup first.
+> reading and writing channels with KITSUNE CPS. The weather alert and the new way the spectrum works in v3.16 were tried in an
+> emulator only. Use at your own risk and make the full backup first.
 >
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
 
@@ -20,7 +20,8 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 - **Twelve themes**, each with its own start picture and your start-up text under it. The night themes show nothing but red or green
   on black, flashlight included
-- **Spectrum** of one whole band at a time. UP and DOWN go from signal to signal, not to noise, and play what is there
+- **Spectrum:** scans one whole band to its end, shows it as a picture and says how many peaks there are. UP and DOWN go from peak
+  to peak and play them. Held, or in another band: a new scan
 - **Eight zones** with names. A and B each have their own, such as Local and SHTF, and show its name. UP, DOWN and the scan stay inside it
 - **FM broadcast** with 40 stations with names, a signal meter and a dial. `#` goes from the frequency to the station list
 - **Weather radio** for the seven US channels, and an alert that opens for the 1050 Hz tone only
@@ -47,14 +48,17 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.15
+## New in v3.16
 
-- **A and B have a zone each,** such as Local on A and SHTF on B. Hold `*` or go to menu 14 for the zone of the side in use: the screen says Zone A or Zone B.
-  UP, DOWN and the scan stay in the zone of their side. After the update both start in the zone you had
-- **When you choose All, A or B says ALL CHANNELS.** Before, it still showed the name of a zone the channel is in
-- A plus behind the name means that the channel is in other zones too. The number behind it is gone
-- With KITSUNE CPS 2.85 the Settings page has a zone for each side
-- Works on a real radio: A and B show different zones
+- **The spectrum scans the whole band by itself and stops at its end:** when you open it, in another band (2 and 5), and when UP or DOWN is held.
+  A signal doesn't stop it on the way. The screen says SCAN and how far it is, and then how many peaks there are
+- **UP and DOWN go from peak to peak** and play what is there, from the last one on to the first. If a peak has gone silent, it says HOLD and
+  waits until it comes back
+- **6 and 9 go from 0 to 40 dB above the noise,** 3 dB each; held, they keep going. Before, 6 dB was the lowest. The red line moves at once,
+  and the number is at the top right for a moment
+- "SEARCH" is now called "SCAN". 7 makes it silent, and the picture stays
+- The spectrum works the same way on every MIKA and KITSUNE radio now
+- Tested in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -64,7 +68,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.15**. Menu 83 should then say **MIKA V3.15**.
+4. Choose **Install MIKA v3.16**. Menu 83 should then say **MIKA V3.16**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.
@@ -90,8 +94,11 @@ These are the standard ones. Menus 63 to 80 and the Buttons page of KITSUNE CPS 
 | `*` | Scan | Zone of the side in use |
 | `#` | Channels or VFO | Lock the keys |
 
-**In the spectrum:** UP and DOWN next signal, 2 and 5 band, 6 and 9 the level a signal must have, 3 mode, `#` filter width, 7 lets go
-of a signal, MENU takes it along, EXIT leaves.
+**In the spectrum:** opening it, or another band with 2 and 5, scans the whole band once, from its lower end to its upper end. A signal
+doesn't stop it. Then the picture stays, and UP and DOWN go from peak to peak and play what is there. If a peak has gone silent, it waits
+there until it comes back. UP or DOWN held scans the whole band again. 6 and 9 raise and lower the red line, 3 dB each, from 0 to 40 dB
+above the noise: what is above it counts as a peak. 3 FM, AM or SSB, `#` filter width, 7 silence, MENU takes the peak along, EXIT leaves.
+70 cm takes longest, about a quarter of a minute.
 
 **In the FM radio:** UP and DOWN tune by 0.1 MHz, or go through the list; held, they look for a station. `*` the next one up, `#` list
 or frequency (in the list, its number is at the top right), MENU saves or removes, digits type a frequency, EXIT or hold 0 leaves.
@@ -127,8 +134,8 @@ Transmit only where you are licensed to.
 ## Build
 
 `source/build.sh` makes the same file as in `firmware/`, byte for byte, with clang 18. `source/toolchain/emu890.c` is the emulator
-used for testing; it loses bytes from the cable when the firmware is too slow for them, as the radio does. `tools/check_page.py` checks
-that this page belongs to the current version.
+used for testing; it loses bytes from the cable when the firmware is too slow for them, as the radio does. `spectrum.py` beside it checks
+the spectrum. `tools/check_page.py` checks that this page belongs to the current version.
 
 ## The other radios
 

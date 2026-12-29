@@ -29,14 +29,17 @@
 #include "helper/helper.h"
 #include "misc.h"
 #include "radio/channels.h"
+#include "radio/scheduler.h"
 #include "radio/settings.h"
 #include "ui/gfx.h"
 #include "ui/helper.h"
 #include "ui/main.h"
 #include "ui/theme.h"
 
-// Always one whole band. It is measured in steps of a channel, and each column shows the strongest of the steps behind it.
-// Bands, keys, screen and the way it measures are the same as in MIKA for the RT-752
+// Always one whole band. It is scanned once, by itself, from its lower to its upper end, and the scan never stops at a signal
+// on the way. Then the picture stands still: UP and DOWN go from peak to peak and play what is there. Held, they scan the band
+// again. It is measured in steps of a channel, and each column shows the strongest of the steps behind it.
+// All MIKA and KITSUNE radios have the same bands, keys and way to measure
 
 typedef struct {
 	char Name[10];
@@ -77,25 +80,31 @@ static uint8_t Bars;
 static uint8_t Level[WIDTH];	// 0.5 dB
 static uint16_t Point[WIDTH];	// the strongest step of the column
 static uint8_t Low, High;	// bottom and top of the picture
-static uint8_t Red[WIDTH];	// the red line, kept still during a sweep
-static uint8_t Margin = 20;	// how far above the noise a signal is one. 6 and 9 change it
+static uint8_t Red[WIDTH];	// the red line: what a signal has to reach there
+static uint8_t Margin = 20;	// how far above the noise it is: 0 to 40 dB with 6 and 9
+#define NONE 255
 static uint8_t Selected;	// column
+static uint8_t Now;		// the level there now
 static uint32_t Freq;
+static uint8_t OpenLevel;	// it is played from this level on, and until it is below the other
 static uint8_t CloseLevel;
 static uint8_t Modulation;
 static bool bNarrow;
-static bool bHeld;		// a signal was chosen with UP or DOWN
+static bool bScanned;		// the scan has reached the end of the band
+static bool bHeld;		// a peak was chosen with UP or DOWN: it is played, or waited for
 static bool bListen;		// go there now
 static bool bRestart;
 static bool bExit;
 static bool bBroadcastOn;
 static bool bFalls;		// the meter comes down to its value after tuning, never up
 static uint8_t Dwell;		// ms until the meter shows the new frequency: see Settle
-static uint8_t PassNumber;
-static uint8_t Passes;		// wide bands: each sweep measures a part of the steps
-static int8_t Wish;		// UP or DOWN pressed before there was a picture
+static int8_t Wish;		// UP or DOWN pressed during the scan: goes there at its end
 static uint16_t Gain;		// register 0x7E as it was
 static KEY_t LastKey;
+static bool bKeyDone;
+static uint32_t KeyTime;
+static uint32_t LevelTime;	// the level is shown for a moment
+static const char *pStatus;
 
 static uint32_t StepFrequency(uint16_t Index)
 {
@@ -133,38 +142,32 @@ static uint8_t Average2(void)
 	return (Value + GetLevel() + 1) / 2;
 }
 
-static uint8_t Measure(uint32_t Frequency)
+// For the scan: a step that isn't stronger than Limit needs no more time
+static uint8_t Look(uint32_t Frequency, uint8_t Limit)
 {
-	TuneTo(Frequency);
-	DELAY_WaitMS(Dwell);
-
-	return Average2();
-}
-
-// For the sweep: what is below the red line already needs no more time
-static uint8_t Look(uint8_t Bar, uint32_t Frequency)
-{
-	const uint8_t Limit = Red[Bar];
 	uint8_t Count = 0;
 	uint8_t i;
 
-	if (!bFalls || Points < 60 || !Limit) {
-		return Measure(Frequency);
-	}
 	TuneTo(Frequency);
-	DELAY_WaitMS(2);
-	for (i = 3; i <= Dwell; i++) {
-		uint8_t Value;
-
+	for (i = 0; i < Dwell; i++) {
 		DELAY_WaitMS(1);
-		Value = GetLevel();
-		Count = Value < Limit ? Count + 1 : 0;
+		Count = i > 1 && bFalls && GetLevel() <= Limit ? Count + 1 : 0;
 		if (Count == 2) {
-			return Level[Bar] < Limit ? Level[Bar] : Value;
+			return Limit;
 		}
 	}
 
 	return Average2();
+}
+
+static uint8_t Measure(uint32_t Frequency)
+{
+	return Look(Frequency, 0);
+}
+
+static uint8_t Less(uint8_t Value, uint8_t Difference)
+{
+	return Value > Difference ? Value - Difference : 0;
 }
 
 // How long the meter needs on this band: watch it come to rest in three places
@@ -191,7 +194,7 @@ static void Settle(void)
 		}
 		Sum /= 12;
 		if (Sum - 8 < Low) {
-			Low = Sum > 8 ? Sum - 8 : 0;
+			Low = Less(Sum, 8);
 		}
 		for (i = 17; i >= 0; i--) {	// four at a time: noise is not a change
 			const int16_t Difference = (Value[i] + Value[i + 1] + Value[i + 2] + Value[i + 3]) / 4 - Sum;
@@ -205,7 +208,7 @@ static void Settle(void)
 			bFalls = false;
 		}
 	}
-	High = Low + 80;	// until the first sweep is done
+	High = Low + 80;	// until the scan is done
 	// the one in the middle
 	k = Time[0] > Time[1];
 	Dwell = Time[2] > Time[!k] ? Time[!k] : Time[2] < Time[k] ? Time[k] : Time[2];
@@ -242,20 +245,22 @@ static uint8_t Noise(uint8_t Bar)
 	return Average;
 }
 
-static void RedLine(bool bAll)
+static void RedLine(void)
 {
 	uint8_t i;
 
 	for (i = 0; i < Bars; i++) {
-		int16_t Value = Noise(i) + Margin;
+		const uint16_t Value = Noise(i) + Margin;
 
-		if (Value > 250) {
-			Value = 250;
-		}
-		if (bAll || Value > Red[i] + 4 || Value < Red[i] - 4) {
-			Red[i] = Value;
-		}
+		Red[i] = Value > 250 ? 250 : Value;
 	}
+}
+
+static bool IsPeak(uint8_t Bar)
+{
+	return Level[Bar] >= Red[Bar]
+		&& (Bar == 0 || Level[Bar] >= Level[Bar - 1])
+		&& (Bar == Bars - 1 || Level[Bar] > Level[Bar + 1]);
 }
 
 static uint8_t Height(uint8_t Value)
@@ -274,7 +279,7 @@ static void DrawBar(uint8_t Bar)
 {
 	const uint8_t X0 = (Bar * WIDTH) / Bars;
 	const uint8_t X1 = (((Bar + 1) * WIDTH) / Bars) - 1;
-	const uint8_t Size = Height(Level[Bar]);
+	const uint8_t Size = Height(Bar == Selected && bHeld ? Now : Level[Bar]);
 	const uint8_t Line = BAR_Y + Height(Red[Bar]);
 
 	// The rows have the colors: blue at the bottom to red at the top
@@ -312,36 +317,72 @@ static void FormatFrequency(uint32_t Frequency)
 
 static void DrawStatus(const char *pText)
 {
+	pStatus = pText;
+	LevelTime = 0;
 	gColorForeground = COLOR_GREEN;
-	UI_DrawSmallString(120, 88, pText, 6);
+	UI_DrawSmallString(108, 88, pText, 8);
 }
 
 static void DrawReadout(void)
 {
 	static const char Mode[4][3] = { " FM", " AM", "SSB", "NFM" };
 	const uint16_t Color = bHeld ? COLOR_GREEN : COLOR_FOREGROUND;
-	uint32_t Divider = 100000000;
 	uint8_t X = 4;
 	uint8_t i;
 
+	Int2Ascii(Freq, 9);
 	gColorForeground = Color;
 	for (i = 0; i < 7; i++) {
-		if (i < 2 && Freq < Divider) {
+		if (i < 2 && Freq < (i ? 10000000 : 100000000)) {
 			DISPLAY_Clear(X, X + 9, 9, 22);
 		} else {
-			UI_DrawBigDigit(X, 9, (Freq / Divider) % 10);
+			UI_DrawBigDigit(X, 9, gShortString[i] - '0');
 		}
-		Divider /= 10;
 		X += i == 3 ? 16 : 12;
 	}
 	DISPLAY_Fill(52, 53, 9, 10, Color);
-	UI_DrawSmallCharacter(X, 9, '0' + (Freq / 10) % 10);
-	UI_DrawSmallCharacter(X + 6, 9, '0' + Freq % 10);
+	UI_DrawSmallString(X, 9, gShortString + 7, 2);
 	gColorForeground = gTitle;
 	UI_DrawSmallString(138, 16, Mode[Modulation == 0 && bNarrow ? 3 : Modulation], 3);
 	gColorForeground = COLOR_FOREGROUND;
-	ConvertRssiToDbm(Level[Selected] + 40);
+	ConvertRssiToDbm(Now + 40);
 	UI_DrawSmallString(132, 8, gShortString, 4);
+}
+
+// The number has two places in the text
+static void DrawNumber(const char *pText, uint8_t Place, uint8_t Number)
+{
+	DrawStatus(pText);
+	Int2Ascii(Number, 2);
+	if (Number < 10) {
+		gShortString[0] = ' ';
+	}
+	UI_DrawSmallString(108 + (Place * 6), 88, gShortString, 2);
+}
+
+// How many peaks there are to go to
+static void DrawCount(void)
+{
+	uint8_t Count = 0;
+	uint8_t i;
+
+	for (i = 0; i < Bars; i++) {
+		Count += IsPeak(i);
+	}
+	if (!Count) {
+		DrawStatus("NO PEAKS");
+	} else {
+		DrawNumber(Count == 1 ? "    PEAK" : "   PEAKS", Count == 1, Count);
+	}
+}
+
+// From just below the red line on, and until it is 5 dB below. Less if the line is near the noise
+static void SetGate(void)
+{
+	const uint8_t Room = Margin > 20 ? 20 : Margin;
+
+	OpenLevel = Red[Selected] - (Room / 5);
+	CloseLevel = Red[Selected] - (Room / 2);
 }
 
 static void Select(uint8_t Bar)
@@ -350,7 +391,13 @@ static void Select(uint8_t Bar)
 
 	Selected = Bar;
 	Freq = StepFrequency(Point[Bar]);
-	DrawBar(Old);
+	Now = Level[Bar];
+	SetGate();
+	bHeld = true;
+	bListen = true;
+	if (Old != NONE) {
+		DrawBar(Old);
+	}
 	DrawBar(Bar);
 }
 
@@ -373,8 +420,6 @@ static void StopBroadcast(void)
 
 static void StartBand(void)
 {
-	uint8_t i;
-
 	StopBroadcast();
 	pBand = &Bands[BandIndex];
 	Modulation = pBand->Modulation;
@@ -384,15 +429,10 @@ static void StartBand(void)
 		Points = 30;
 	}
 	Bars = Points < WIDTH ? Points : WIDTH;
-	for (i = 0; i < Bars; i++) {
-		Point[i] = ((uint32_t)i * Points) / Bars;
-	}
 	memset(Level, 0, sizeof(Level));
 	memset(Red, 0, sizeof(Red));
-	Low = 40;
-	High = 130;
-	PassNumber = 0;
 	Wish = 0;
+	bScanned = false;
 	Selected = 0;
 	Freq = pBand->Start;
 	bHeld = false;
@@ -409,78 +449,32 @@ static void StartBand(void)
 	FormatFrequency(pBand->End);
 	UI_DrawSmallString(105, 79, gShortString, 9);
 	UI_DrawSmallString(4, 0, "2/5 BAND 6/9 LVL MENU TAKE", 26);
-	DrawReadout();
+	DrawStatus("SCAN  0%");
 	Settle();
-	Passes = Points > WIDTH ? 1 + (uint32_t)Points * ((bFalls ? 5 : Dwell) + 1) / 3000 : 1;
 }
 
-// Is something there, and not just a peak of the noise? It has to stay
-static bool IsActive(uint8_t Bar)
+// 1 up, -1 down. The first time from the end of the band
+static void NextPeak(int8_t Way)
 {
-	const uint8_t Limit = Red[Bar];
-	const uint32_t Frequency = StepFrequency(Point[Bar]);
-	uint16_t Sum = 0;
-	uint8_t i;
+	int16_t Bar = Selected != NONE ? Selected : Way > 0 ? -1 : Bars;
+	uint8_t n;
 
-	for (i = 0; i < 8; i++) {
-		const uint8_t Value = Measure(Frequency);
-
-		Sum += Value;
-		if (Value + 12 < Limit) {
+	Wish = Way;
+	for (n = 0; bScanned && n < Bars; n++) {
+		Bar = (Bar + Bars + Way) % Bars;
+		if (IsPeak(Bar)) {
+			Select(Bar);
 			break;
 		}
 	}
-	if (i == 8 && Sum / 8 + 4 >= Limit) {
-		CloseLevel = Limit - 10;	// 5 dB less keeps it open
-		return true;
-	}
-	Level[Bar] = Sum / (i == 8 ? 8 : i + 1);
-	DrawBar(Bar);
-
-	return false;
-}
-
-static void NextSignal(int8_t Way)
-{
-	uint8_t Bar = Selected;
-	uint8_t n;
-
-	bool bReleased = false;
-
-	DrawStatus("SEARCH");
-	if (PassNumber <= (Points > WIDTH ? Passes : 0)) {
-		Wish = Way;
-		return;
-	}
-	PrepareReceiver();	// silent
-	for (n = 0; n < Bars; n++) {
-		if (KEY_GetButton() == KEY_NONE) {
-			bReleased = true;
-			LastKey = KEY_NONE;
-		} else if (bReleased) {		// another key: stop looking
-			DrawStatus("      ");
-			bListen = bHeld;
-			return;
-		}
-		Bar = (Bar + Bars + Way) % Bars;
-		if (Level[Bar] >= Red[Bar]
-				&& (Bar == 0 || Level[Bar] >= Level[Bar - 1])
-				&& (Bar == Bars - 1 || Level[Bar] > Level[Bar + 1])
-				&& IsActive(Bar)) {
-			Select(Bar);
-			bHeld = true;
-			bListen = true;
-			return;
-		}
-	}
-	DrawStatus("NONE  ");
-	bListen = bHeld;
 }
 
 // The steps can lie beside a signal: find its middle
-static void Center(void)
+static __attribute__((noinline)) void Center(void)	// smaller this way
 {
 	const int32_t Raster = pBand->Raster * 250;
+	const uint8_t Quiet = Noise(Selected) + 10;
+	const uint8_t Limit = CloseLevel > Quiet ? CloseLevel : Quiet;
 	int32_t Sum = 0;
 	int32_t Weight = 1;
 	int32_t i;
@@ -488,7 +482,7 @@ static void Center(void)
 	if (Raster) {
 		for (i = -4; i <= 4; i++) {
 			const int32_t Offset = i * (pBand->Step / 5);
-			const int32_t Value = Measure(Freq + Offset) - CloseLevel;
+			const int32_t Value = Measure(Freq + Offset) - Limit;
 
 			if (Value > 0) {
 				Weight += Value;
@@ -540,19 +534,74 @@ static void ToVfo(void)
 	CHANNELS_UpdateVFOFreq(Freq);
 }
 
+static void ShowNow(uint8_t Value)
+{
+	Now = Value;
+	DrawBar(Selected);
+	DrawReadout();
+}
+
+static void SetLevel(int8_t Way)
+{
+	const char *pText;
+
+	Way += Margin;
+	Margin = Way < 0 ? 0 : Way > 80 ? 80 : Way;
+	if (bScanned) {
+		RedLine();
+		DrawBars();
+		if (bHeld) {
+			SetGate();
+		} else {
+			DrawCount();
+		}
+	}
+	pText = pStatus;
+	DrawNumber("      DB", 3, Margin / 2);
+	pStatus = pText;
+	LevelTime = gTimeSinceBoot;
+}
+
 static void CheckKeys(void)
 {
 	const KEY_t Key = KEY_GetButton();
+	const KEY_t Last = LastKey;
 
 	if (UART_IsRunning) {	// a computer: over to the main loop, which shows it
 		bExit = true;
 	}
-	if (Key == LastKey) {
+	if (LevelTime && gTimeSinceBoot - LevelTime > 1500) {
+		if (bScanned && !bHeld) {
+			DrawCount();
+		} else {
+			DrawStatus(pStatus);
+		}
+	}
+	if (Key == Last) {
+		if (bKeyDone || gTimeSinceBoot - KeyTime < 700) {
+			return;
+		}
+		if (Key == KEY_UP || Key == KEY_DOWN) {	// held: the band is scanned again
+			bRestart = true;
+			bKeyDone = true;
+		} else if (Key == KEY_6 || Key == KEY_9) {
+			KeyTime += 100;
+			SetLevel(Key == KEY_6 ? 6 : -6);
+		}
 		return;
 	}
 	LastKey = Key;
+	KeyTime = gTimeSinceBoot;
+	if (!bKeyDone && (Last == KEY_UP || Last == KEY_DOWN)) {
+		NextPeak(Last == KEY_UP ? 1 : -1);
+	}
+	bKeyDone = false;
 	switch (Key) {
 	case KEY_MENU:		// take it along
+		if (Selected == NONE || !bScanned) {
+			DrawStatus(" UP/DOWN");
+			break;
+		}
 		if (!pBand->bBroadcast) {
 			ToVfo();
 		} else if (bHeld) {
@@ -563,14 +612,6 @@ static void CheckKeys(void)
 
 	case KEY_EXIT:
 		bExit = true;
-		break;
-
-	case KEY_UP:
-		NextSignal(1);
-		break;
-
-	case KEY_DOWN:
-		NextSignal(-1);
 		break;
 
 	case KEY_2:
@@ -598,20 +639,17 @@ static void CheckKeys(void)
 
 	case KEY_6:
 	case KEY_9:
-		if (Key == KEY_6 && Margin < 80) {
-			Margin += 4;
-		} else if (Key == KEY_9 && Margin > 12) {
-			Margin -= 4;
-		}
-		RedLine(true);
-		DrawBars();
+		SetLevel(Key == KEY_6 ? 6 : -6);
 		break;
 
-	case KEY_7:		// lets go of the signal
-		bHeld = false;
-		StopBroadcast();
-		DrawStatus("      ");
-		DrawReadout();
+	case KEY_7:		// silent
+		if (bHeld) {
+			bHeld = false;
+			bListen = false;
+			StopBroadcast();
+			ShowNow(Now);
+			DrawCount();
+		}
 		break;
 
 	default:
@@ -631,10 +669,8 @@ static void Listen(void)
 	uint8_t Quiet = 0;
 	uint8_t n = 0;
 
-	bListen = false;
-	DrawStatus("LISTEN");
+	DrawStatus("  LISTEN");
 	if (pBand->bBroadcast) {
-		DrawReadout();
 		gSettings.FmFrequency = Freq / 10000;
 		if (!bBroadcastOn) {
 			bBroadcastOn = true;
@@ -650,7 +686,6 @@ static void Listen(void)
 		return;
 	}
 
-	DrawReadout();
 	BK4819_set_rf_frequency(Freq, true);
 	StartAudio();
 	while (!IsInterrupted() && Quiet < 50) {	// half a second of nothing ends it
@@ -658,133 +693,110 @@ static void Listen(void)
 
 		DELAY_WaitMS(10);
 		Rssi = GetLevel();
-		if (Rssi < CloseLevel) {
-			Quiet++;
-		} else {
-			Quiet = 0;
-		}
-		if (++n == 16) {
-			n = 0;
-			Level[Selected] = Rssi;
-			DrawBar(Selected);
-			DrawReadout();
+		Quiet = Rssi < CloseLevel ? Quiet + 1 : 0;
+		if (!(++n & 15)) {
+			ShowNow(Rssi);
 		}
 	}
 	RADIO_EndAudio();
 	PrepareReceiver();
-	DrawStatus(bHeld ? "HOLD  " : "      ");
+	if (bHeld && !bListen) {
+		DrawStatus("    HOLD");
+	}
 }
 
-static void Finish(uint8_t Bar, uint8_t Value, uint16_t Index)
+// The whole band, once. Only another band, a new scan or leaving ends it before
+static void Scan(void)
 {
-	const int16_t Difference = Value - Level[Bar];
-
-	// A signal shows at once, the noise stays calm
-	Level[Bar] = !PassNumber ? Value : Level[Bar] + (Difference > 10 || Difference < -20 ? Difference * 3 / 4 : Difference / 3);
-	if (!bHeld || Bar != Selected) {
-		Point[Bar] = Index;
-	}
-	DrawBar(Bar);
-}
-
-// Keys, and a held signal that is there again. True: leave the sweep
-static bool Interrupted(void)
-{
-	static uint8_t n;
-
-	CheckKeys();
-	if (bListen) {
-		Center();
-	} else if (bHeld && !(++n & 63) && Measure(Freq) >= CloseLevel + 6 && Measure(Freq) >= CloseLevel + 6) {
-		bListen = true;
-	}
-	while (bListen && !bExit && !bRestart) {
-		Listen();
-		if (bListen && !bRestart && !bExit) {
-			Center();
-		}
-	}
-
-	return bExit || bRestart;
-}
-
-static void Sweep(void)
-{
-	const uint8_t Ready = Points > WIDTH ? Passes : 0;
-	uint8_t Strongest = 0;
+	const uint8_t Quiet = Low + 20;
+	uint8_t Top = 0;
 	uint8_t Bar;
-	int16_t Bottom;
-	int16_t Top;
 
 	for (Bar = 0; Bar < Bars; Bar++) {
 		const uint16_t From = (uint32_t)Bar * Points / Bars;
 		const uint16_t To = (uint32_t)(Bar + 1) * Points / Bars;
-		uint16_t Best = Point[Bar];
+		uint8_t Peak = 0;
 		uint16_t i;
-		uint8_t Peak = Look(Bar, StepFrequency(Best));	// the strongest one so far, in every sweep
 
-		if (Interrupted()) {
-			return;
-		}
-		for (i = From + PassNumber % Passes; i < To && (Points <= WIDTH || PassNumber); i += Passes) {
-			uint8_t Value;
+		for (i = From; i < To; i++) {
+			uint8_t Value = Look(StepFrequency(i), Peak);
 
-			if (i == Best) {
-				continue;
+			if (Value > Peak && Value > Quiet) {	// it has to stay: a crackle isn't a signal
+				uint8_t Again;
+
+				DELAY_WaitMS(3);
+				Again = GetLevel();
+				if (Again < Value) {
+					Value = Again;
+				}
 			}
-			Value = Look(Bar, StepFrequency(i));
-			if (Value > Peak + 2) {
+			if (i == From || Value > Peak) {
 				Peak = Value;
-				Best = i;
+				Point[Bar] = i;
 			}
-			if (Interrupted()) {
+			CheckKeys();
+			if (bExit || bRestart) {
 				return;
 			}
 		}
-		Finish(Bar, Peak, Best);
-	}
-
-	for (Bar = 0; Bar < Bars; Bar++) {
-		if (Level[Bar] > Level[Strongest]) {
-			Strongest = Bar;
+		Level[Bar] = Peak;
+		if (Peak > Top) {
+			Top = Peak;
+		}
+		Selected = Bar;		// the marker goes along
+		Now = Peak;
+		Freq = StepFrequency(To - 1);
+		if (Bar) {
+			DrawBar(Bar - 1);
+		}
+		DrawBar(Bar);
+		if (!(Bar & 7)) {
+			DrawReadout();
+			if (!LevelTime) {
+				DrawNumber("SCAN   %", 5, Bar * 100 / Bars);
+			}
 		}
 	}
-	RedLine(!PassNumber);
-	// The scale moves only when it has to
-	Bottom = Noise(Bars / 2) - 8;
-	if (Bottom < 0) {
-		Bottom = 0;
-	}
-	Top = Level[Strongest] + 8;
-	if (Top < Bottom + 80) {
-		Top = Bottom + 80;
-	}
-	if (Top > 255) {
-		Top = 255;
-	}
-	if (!PassNumber || Bottom > Low + 8 || Bottom < Low - 8) {
-		Low = Bottom;
-	}
-	if (!PassNumber || Top > High || Top < High - 16 || High < Low + 60) {
-		High = Top;
-	}
-	if (!bHeld) {
-		if (!PassNumber || Level[Strongest] > Level[Selected] + 6) {
-			Selected = Strongest;
-		}
-		Freq = StepFrequency(Point[Selected]);
-		DrawReadout();
-	}
-	if (++PassNumber == 240) {
-		PassNumber = 120;
+	bScanned = true;
+	Selected = NONE;
+	Freq = pBand->End;
+	DrawReadout();
+	RedLine();
+	Low = Less(Noise(Bars / 2), 8);
+	High = Top < 247 ? Top + 8 : 255;
+	if (High - Low < 80) {
+		High = Low + 80;
 	}
 	DrawBars();
-	if (Wish && PassNumber > Ready) {
-		const int8_t Way = Wish;
-
-		Wish = 0;
-		NextSignal(Way);
+	DrawCount();
+	if (Wish) {
+		NextPeak(Wish);
 	}
+}
+
+// The peak that was chosen
+static void Stay(void)
+{
+	static uint8_t n;
+
+	if (bListen) {
+		bListen = false;
+		DrawStatus("    HOLD");
+		DrawReadout();
+	}
+	if (bHeld) {
+		const uint8_t Value = Measure(Freq);
+
+		if (pBand->bBroadcast || (Value >= OpenLevel && Measure(Freq) >= OpenLevel)) {
+			Center();
+			Listen();
+		} else if (!(++n & 15)) {
+			ShowNow(Value);
+		}
+	} else {
+		DELAY_WaitMS(10);
+	}
+	CheckKeys();
 }
 
 void APP_Spectrum(void)
@@ -804,6 +816,7 @@ void APP_Spectrum(void)
 	}
 	Gain = BK4819_ReadRegister(0x7E);
 	LastKey = KEY_GetButton();
+	bKeyDone = true;
 	THEME_Layout(LAYOUT_FULL);
 	for (i = 0; i <= BAR_H; i++) {
 		gRowFore[BAR_Y + i] = THEME_Heat(8 + i, BAR_H + 9);
@@ -811,8 +824,9 @@ void APP_Spectrum(void)
 	bExit = false;
 	do {
 		StartBand();
+		Scan();
 		while (!bExit && !bRestart) {
-			Sweep();
+			Stay();
 		}
 	} while (!bExit);
 	StopBroadcast();
