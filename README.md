@@ -7,10 +7,10 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 **This is a personal project.** Anyone is welcome to use it, at their own risk.
 
-> **v3.15 runs on a real radio, with a different zone on A and on B.** Tested there with v3.5 to v3.15: power with a watt meter,
-> audio, a repeater, tone squelch, what must not transmit, scanning, FM radio, the standby lamp, zones, the full backup, and
-> reading and writing channels with KITSUNE CPS. The weather alert and the new way the spectrum works in v3.16 were tried in an
-> emulator only. Use at your own risk and make the full backup first.
+> **v3.16 runs on a real radio, with the new spectrum.** Tested there with v3.5 to v3.16: power with a watt meter, audio, a repeater,
+> tone squelch, what must not transmit, scanning, the spectrum, FM radio, the standby lamp, a zone each for A and B, the full backup,
+> and reading and writing channels with KITSUNE CPS. The weather alert was tried in an emulator only. Use at your own risk and make
+> the full backup first.
 >
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
 
@@ -58,7 +58,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
   and the number is at the top right for a moment
 - "SEARCH" is now called "SCAN". 7 makes it silent, and the picture stays
 - The spectrum works the same way on every MIKA and KITSUNE radio now
-- Tested in an emulator, not on a real radio yet
+- Works on a real radio
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 

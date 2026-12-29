@@ -12,7 +12,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
   and the number is at the top right for a moment
 - "SEARCH" is now called "SCAN". 7 makes it silent, and the picture stays
 - The spectrum works the same way on every MIKA and KITSUNE radio now
-- Tested in an emulator, not on a real radio yet
+- Works on a real radio
 
 ## v3.15
 
