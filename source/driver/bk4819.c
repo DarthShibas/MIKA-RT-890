@@ -254,6 +254,17 @@ void BK4819_EnableRX(void)
 	BK4819_WriteRegister(0x30, 0xBFF1);
 }
 
+// For the 1050 Hz tone of a weather alert: a quarter of it is set. All as in MIKA for the RT-752, which heard a real alert when
+// this radio, up to V3.16, didn't: when the receiver is on already, and a tone 1 % off is still the tone, not only 0.4 %
+void BK4819_ListenForAlert(void)
+{
+	static const RegisterValue_t Values[] = {
+		{ 0x52, 0x128F }, { 0x51, 0x9440 }, { 0x07, 0x152C }, { 0 },
+	};
+
+	WriteRegisters(Values);
+}
+
 void BK4819_SetAF(BK4819_AF_Type_t Type)
 {
 	BK4819_WriteRegister(0x47, 0x6040 | (Type << 8));

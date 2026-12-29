@@ -45,6 +45,7 @@ void BK4819_WriteRegister(uint8_t Reg, uint16_t Data);
 void BK4819_Init(void);
 void BK4819_SetAFResponseCoefficients(bool bTx, bool bLowPass, uint8_t Index);
 void BK4819_EnableRX(void);
+void BK4819_ListenForAlert(void);
 void BK4819_SetAF(BK4819_AF_Type_t Type);
 void BK4819_SetFrequency(uint32_t Frequency);
 void BK4819_SetSquelchMode(void);

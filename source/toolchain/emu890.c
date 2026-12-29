@@ -29,18 +29,22 @@ static u8 rxq[1<<16]; static int rxh,rxt; static u64 nextrx; static int rhave; s
 static void fault(const char*m,u32 a){ if(faults++<25) printf("FAULT %s addr=%08x pc=%08x lr=%08x t=%.1fms\n",m,a,curpc,R[14],cyc/72000.0); }
 static u32 tuned(void){return (u32)bk[0x38]|((u32)bk[0x39]<<16);}
 static Sig* cur(void){u32 f=tuned();Sig*b=0;for(int i=0;i<nsig;i++){int d=abs((int)(f-sig[i].f));if(d<=sig[i].bw&&(!b||sig[i].rssi>b->rssi))b=&sig[i];}return b;}
+static double chsq,chtone,choff;static u64 cssat; // chip: ms until the squelch and the 1050 Hz detector answer, and how far off the tone is
 static int micv;static double settau,tunoff;static u64 tunat;static double lastlv=95;double exp(double);
 static u16 bkread(int r){
   if(r==0x67){Sig*s=cur();int v=noise+(int)((cyc/7919+tuned())%7); if(s)v=s->rssi; if(jit){int g=0;for(int q=0;q<6;q++)g+=rand()%(jit*2+1)-jit; v+=g/3; if(!s&&rand()%50==0)v+=28;} if(settau>0){lastlv=v;v+=tunoff*exp(-((double)(cyc-tunat)/72000.0)/settau);}return v<0?0:v&0x1ff;}
   if(r==0x64){static u32 x;x=x*1103515245+12345;return micv+(micv?(x>>16)%(micv/8+1):0);}
-  if(r==0x0C){Sig*s=cur();u16 v=0;if(s)v|=2;if(s&&s->tone)v|=s->tone;return v|irqstat;}
+  if(r==0x0C){Sig*s=cur();u16 v=0;if(s)v|=2;if(s&&s->tone)v|=s->tone;
+    if(chtone>0){double a=(cyc-tunat)/72000.0,b=(cyc-cssat)/72000.0;int t=bk[0x52]?bk[0x52]:0x28f;double w=(t>>6&63)*(t&0x1000?.2625:.1); // Hz at a quarter of 1050
+      if(a<chsq)v=0; if((v&0x400)&&bk[0x51]&0x400&&(bk[7]!=5420||a<chtone||b<chtone||choff>w))v&=~0x400;}
+    return v|irqstat;}
   return bk[r];}
 static bool airq;static void air(void);
 static void bkedge(int sda){ // rising SCL with CS low
   bkn++;
   if(bkn<=8){bksh=bksh<<1|sda;if(bkn==8){bkaddr=bksh;if(bkaddr&0x80)bkout=bkread(bkaddr&0x7f);bksh=0;}}
   else if(bkaddr&0x80){int k=bkn-9;if(k<16)bksda=(bkout>>(15-k))&1;}
-  else{bksh=bksh<<1|sda;if(bkn==24){if(bkaddr==0x30&&(bksh&0x8000)){static u32 y=7;y=y*69069+5;tunat=cyc;tunoff=(bk[0x7e]&0x8000)?20+(int)(y>>28):35+(int)(y>>27)+(lastlv-95)*-.4;}bk[bkaddr&0x7f]=bksh;air();if(bklog)printf("BK %02x=%04x t=%.1f pc=%08x\n",bkaddr,bksh&0xffff,cyc/72000.0,curpc);}}
+  else{bksh=bksh<<1|sda;if(bkn==24){if(bkaddr==0x30&&(bksh&0x8000)){static u32 y=7;y=y*69069+5;tunat=cyc;tunoff=(bk[0x7e]&0x8000)?20+(int)(y>>28):35+(int)(y>>27)+(lastlv-95)*-.4;}bk[bkaddr&0x7f]=bksh;if(bkaddr==0x51||bkaddr==7)cssat=cyc;air();if(bklog)printf("BK %02x=%04x t=%.1f pc=%08x\n",bkaddr,bksh&0xffff,cyc/72000.0,curpc);}}
 }
 static void sfedge(int b){ int bit=sfn&7;int byte=sfn>>3;
   if(byte>0){ if(bit==0){ sfout=0xff; if(sfcmd==5)sfout=sfwel?2:0; else if(sfcmd==3&&byte>=4)sfout=sf[(sfaddr+byte-4)&0x3fffff]; } sfso=(sfout>>(7-bit))&1; }
@@ -267,7 +271,7 @@ int main(int c,char**v){ // emu fw.bin spi.bin  < script
     else if(!strcmp(a[0],"key")){double m=n>2?atof(a[2]):60;if(!strcmp(a[1],"S1")){s1=1;run(m);s1=0;}else if(!strcmp(a[1],"S2")){s2=1;run(m);s2=0;}else if(!strcmp(a[1],"PTT")){ptt=1;run(m);ptt=0;}else{int k=kidx(a[1]);if(k<0){puts("badkey");continue;}keys|=1<<k;run(m);keys=0;}run(n>3?atof(a[3]):250);}
     else if(!strcmp(a[0],"shot"))shot(a[1]);
     else if(!strcmp(a[0],"sig")){sig[nsig++]=(Sig){atoi(a[1]),atoi(a[2]),n>3?(int)strtoul(a[3],0,0):0,n>4?atoi(a[4]):400};}
-    else if(!strcmp(a[0],"nosig"))nsig=0; else if(!strcmp(a[0],"noise"))noise=atoi(a[1]); else if(!strcmp(a[0],"station"))fmst_[nfms++]=atoi(a[1]);else if(!strcmp(a[0],"settle"))settau=atof(a[1]);else if(!strcmp(a[0],"jit"))jit=atoi(a[1]); else if(!strcmp(a[0],"adc"))adc=atoi(a[1]);
+    else if(!strcmp(a[0],"nosig"))nsig=0; else if(!strcmp(a[0],"noise"))noise=atoi(a[1]); else if(!strcmp(a[0],"station"))fmst_[nfms++]=atoi(a[1]);else if(!strcmp(a[0],"settle"))settau=atof(a[1]);else if(!strcmp(a[0],"chip")){chsq=atof(a[1]);chtone=atof(a[2]);choff=atof(a[3]);}else if(!strcmp(a[0],"poke")){u32 p=strtoul(a[1],0,16)-0x20000000,v=strtoul(a[2],0,0);memcpy(ram+p,&v,4);}else if(!strcmp(a[0],"jit"))jit=atoi(a[1]); else if(!strcmp(a[0],"adc"))adc=atoi(a[1]);
     else if(!strcmp(a[0],"bklog"))bklog=atoi(a[1]); else if(!strcmp(a[0],"bp"))bps[nbp++]=strtoul(a[1],0,16);else if(!strcmp(a[0],"nobp"))nbp=0;
     else if(!strcmp(a[0],"watch"))watch=strtoul(a[1],0,16);
     else if(!strcmp(a[0],"setreg"))bk[strtoul(a[1],0,16)]=strtoul(a[2],0,16);

@@ -2,6 +2,16 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v3.17
+
+- **The weather alert listens better.** Up to v3.16 the radio missed a real alert that a Radtel RT-752 with MIKA opened for. Most likely it gave the chip too
+  little time to find the 1050 Hz tone, or the tone wasn't exact enough for it. Now it listens in the same way as the RT-752: longer on each weather
+  station, and for a tone up to 1 % off. Half a second of the tone is enough, not 1.2
+- **Repaired: with the weather alert on, the weather station could come on after a call,** without an alert, and stay on
+- With the weather alert on, the radio is on a weather station for about 0.7 seconds of every one to two, so the start of a call can be missed.
+  Before, it was 0.4 seconds
+- Tried in an emulator with a chip that answers late and tones that are off: v3.16 missed them, v3.17 opened every time. Not confirmed with a real alert yet
+
 ## v3.16
 
 - **The spectrum scans the whole band by itself and stops at its end:** when you open it, in another band (2 and 5), and when UP or DOWN is held.

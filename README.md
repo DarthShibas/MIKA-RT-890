@@ -1,16 +1,16 @@
 <img src="images/icon.png" width="128" alt="MIKA">
 
-# MIKA v3.16 for the Radtel RT-890
+# MIKA v3.17 for the Radtel RT-890
 
 Free, open-source firmware for the Radtel RT-890 with a colorful screen and twelve themes. It replaces whatever firmware is on
 the radio. Independent and unofficial: not made or endorsed by Radtel.
 
 **This is a personal project.** Anyone is welcome to use it, at their own risk.
 
-> **v3.16 runs on a real radio, with the new spectrum.** Tested there with v3.5 to v3.16: power with a watt meter, audio, a repeater,
-> tone squelch, what must not transmit, scanning, the spectrum, FM radio, the standby lamp, a zone each for A and B, the full backup,
-> and reading and writing channels with KITSUNE CPS. The weather alert was tried in an emulator only. Use at your own risk and make
-> the full backup first.
+> **v3.16 runs on a real radio; the new weather alert of v3.17 has only been tried in an emulator so far.** Tested on a real
+> radio with v3.5 to v3.16: power with a watt meter, audio, a repeater, tone squelch, what must not transmit, scanning, the
+> spectrum, FM radio, the standby lamp, a zone each for A and B, the full backup, and reading and writing channels with KITSUNE
+> CPS. Use at your own risk and make the full backup first.
 >
 > For radios with circuit board (PCB) **2.0**. Boards marked 2.1Q have another screen and need different firmware.
 
@@ -24,7 +24,7 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
   to peak and play them. Held, or in another band: a new scan
 - **Eight zones** with names. A and B each have their own, such as Local and SHTF, and show its name. UP, DOWN and the scan stay inside it
 - **FM broadcast** with 40 stations with names, a signal meter and a dial. `#` goes from the frequency to the station list
-- **Weather radio** for the seven US channels, and an alert that opens for the 1050 Hz tone only
+- **Weather radio** for the seven US channels, and an alert (menu 21) that opens by itself for the 1050 Hz tone only
 - **AM, LSB and USB** receive
 - The side that receives turns green, the one that transmits red, with a signal meter and a live microphone meter
 - **The same buttons, settings and three powers** as every MIKA and KITSUNE radio. Every button can be changed
@@ -48,17 +48,15 @@ the radio. Independent and unofficial: not made or endorsed by Radtel.
 - Damaged settings or channels, also those of other firmware, are put right or skipped
 - The first start sets up fresh settings. Channels, VFO frequencies, DTMF contacts and calibration stay
 
-## New in v3.16
+## New in v3.17
 
-- **The spectrum scans the whole band by itself and stops at its end:** when you open it, in another band (2 and 5), and when UP or DOWN is held.
-  A signal doesn't stop it on the way. The screen says SCAN and how far it is, and then how many peaks there are
-- **UP and DOWN go from peak to peak** and play what is there, from the last one on to the first. If a peak has gone silent, it says HOLD and
-  waits until it comes back
-- **6 and 9 go from 0 to 40 dB above the noise,** 3 dB each; held, they keep going. Before, 6 dB was the lowest. The red line moves at once,
-  and the number is at the top right for a moment
-- "SEARCH" is now called "SCAN". 7 makes it silent, and the picture stays
-- The spectrum works the same way on every MIKA and KITSUNE radio now
-- Works on a real radio
+- **The weather alert listens better.** Up to v3.16 the radio missed a real alert that a Radtel RT-752 with MIKA opened for. Most likely it gave the chip too
+  little time to find the 1050 Hz tone, or the tone wasn't exact enough for it. Now it listens in the same way as the RT-752: longer on each weather
+  station, and for a tone up to 1 % off. Half a second of the tone is enough, not 1.2
+- **Repaired: with the weather alert on, the weather station could come on after a call,** without an alert, and stay on
+- With the weather alert on, the radio is on a weather station for about 0.7 seconds of every one to two, so the start of a call can be missed.
+  Before, it was 0.4 seconds
+- Tried in an emulator with a chip that answers late and tones that are off: v3.16 missed them, v3.17 opened every time. Not confirmed with a real alert yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -68,7 +66,7 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and make the full backup, with the radio switched on normally.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The screen says FIRMWARE UPDATE and the green lamp is on.
    If the radio has MIKA 3.0 or older, or another firmware, hold **both side keys** instead.
-4. Choose **Install MIKA v3.16**. Menu 83 should then say **MIKA V3.16**.
+4. Choose **Install MIKA v3.17**. Menu 83 should then say **MIKA V3.17**.
 
 **If an update broke off:** switch off, hold **both side keys**, and switch on. That is the maker's own update mode, which MIKA never
 touches, so an update can always be repeated.

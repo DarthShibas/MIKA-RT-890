@@ -2,7 +2,7 @@
 
 - The version is `MIKA_VERSION` in `source/ui/version.h`; also in `source/build.sh` and `NOTICE.txt`
 - Build: `source/build.sh`, then move the file to `firmware/`. The program space is almost full: look at the size first
-- Test: `source/toolchain/emu890.c`, and `spectrum.py` there. PCB 2.0 only. Cable: with pauses of 0 to 3 seconds between reading and writing too, for lost bytes
+- Test: `source/toolchain/emu890.c`, and `spectrum.py` and `weather.py` there. PCB 2.0 only. Cable: with pauses of 0 to 3 seconds between reading and writing too, for lost bytes
 - A change that only tidies the source must give the same file, byte for byte. Then it needs no new version
 
 <!-- shared: the text below is the same in every MIKA and KITSUNE repository. Change it in all of them. -->

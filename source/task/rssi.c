@@ -50,7 +50,7 @@ static uint8_t GetToneStatus(uint8_t CodeType, bool bMuteEnabled)
 		Value = BK4819_ReadRegister(0x0C);
 	}
 
-	if (gMonitorMode) {
+	if (gMonitorMode || gReceptionMode) {	// a weather channel has no code, whatever A or B has
 		return STATUS_GOT_TONE;
 	}
 
@@ -149,7 +149,7 @@ void Task_CheckRSSI(void)
 		} else if (Status != STATUS_GOT_TONE) {
 			// A voice hits the tone now and then, for an instant
 			gNoaaTone = gNoaaTone > 8 ? gNoaaTone - 8 : 0;
-		} else if (gSaveModeTimer = 300, ++gNoaaTone >= 600) {	// 1.2 s of it. An alert has 8 to 10
+		} else if (gSaveModeTimer = 300, ++gNoaaTone >= 250) {	// half a second of it. An alert has 8 to 10
 			gNoaaTone = 0;
 			gAlertTimer = 300000;
 			gReceptionMode = true;

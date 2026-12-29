@@ -45,6 +45,7 @@ static void NextWeatherChannel(void)
 	gNoaaHeard &= ~(1U << gNOAA_ChannelNext);	// set again if it is heard
 }
 
+// gNoaaMode stays on until something else is tuned to: without it, the weather station would be taken for a call and be heard
 void Task_Idle(void)
 {
 	if (gRadioMode != RADIO_MODE_RX && gRadioMode != RADIO_MODE_TX && VOX_Counter == 0 && gRxLinkCounter == 0 && !gScannerMode && !gReceptionMode && !gMonitorMode && !gEnableLocalAlarm && gSaveModeTimer == 0 && SPEAKER_State == 0
@@ -52,12 +53,10 @@ void Task_Idle(void)
 			) {
 		switch (gIdleMode) {
 		case IDLE_MODE_OFF:
-			gNoaaMode = false;
 			IDLE_SelectMode();
 			break;
 
 		case IDLE_MODE_DUAL_STANDBY:
-			gNoaaMode = false;
 			RADIO_Tune(!gSettings.CurrentVfo);
 			if (gSettings.NoaaAlarm) {
 				gIdleMode = IDLE_MODE_NOAA;
@@ -84,7 +83,6 @@ void Task_Idle(void)
 			break;
 
 		case IDLE_MODE_SAVE:
-			gNoaaMode = false;
 			gIdleMode = IDLE_MODE_OFF;
 			if (gIdleTimer == 0) {
 				if (gTimeSinceBoot < 600000) {
@@ -108,7 +106,7 @@ void Task_Idle(void)
 void IDLE_SelectMode(void)
 {
 	RADIO_DisableSaveMode();
-	if (gSettings.DualStandby || gSettings.NoaaAlarm) {
+	if (gSettings.DualStandby || gNoaaMode) {
 		RADIO_Tune(gSettings.CurrentVfo);
 	}
 	if (gSettings.DualStandby) {

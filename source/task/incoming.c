@@ -61,6 +61,7 @@ void Task_CheckIncoming(void)
 				gRadioMode = RADIO_MODE_INCOMING;
 				if (gNoaaMode) {
 					gNoaaHeard |= 1U << gNOAA_ChannelNext;
+					gSaveModeTimer = 600;	// the chip takes its time to find the tone
 				}
 			}
 		}

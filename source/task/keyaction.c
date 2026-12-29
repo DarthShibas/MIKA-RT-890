@@ -104,7 +104,7 @@ void KeypressAction(uint8_t Action) {
 	}
 
 	if (!gReceptionMode || Action == ACTION_NOAA_CHANNEL) {
-		if (gRadioMode == RADIO_MODE_QUIET) {
+		if (gRadioMode == RADIO_MODE_QUIET || gNoaaMode) {
 			IDLE_SelectMode();
 		}
 		switch (Action) {

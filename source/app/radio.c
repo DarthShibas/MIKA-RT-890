@@ -70,6 +70,17 @@ static void EnableTxAmp(bool bEnable)
 	}
 }
 
+static void StartReceiver(void)
+{
+	BK4819_SetSquelchMode();
+	BK4819_SetSquelchGlitch();
+	BK4819_SetSquelchNoise(gMainVfo->bIsNarrow);
+	BK4819_SetSquelchRSSI();
+	BK4819_EnableRX();
+	BK4819_SetFilterBandwidth(gMainVfo->bIsNarrow);
+	BK4819_EnableFilter(true);
+}
+
 static void TuneCurrentVfo(void)
 {
 	if (bGmrsHalfWatt) {
@@ -104,18 +115,13 @@ static void TuneCurrentVfo(void)
 	EnableTxAmp(false);
 	BK4819_SetFrequency(gVfoInfo[gCurrentVfo].Frequency);
 	gCode = gVfoInfo[gCurrentVfo].Code;
+	BK4819_WriteRegister(0x52, 0x028F);
 	if (gMainVfo->bMuteEnabled) {
 		CSS_SetCustomCode(gMainVfo->bIs24Bit, gMainVfo->Golay, gMainVfo->bIsNarrow);
 	} else {
 		CSS_SetStandardCode(gVfoInfo[gCurrentVfo].CodeType, gCode, gMainVfo->Encrypt, gMainVfo->bIsNarrow);
 	}
-	BK4819_SetSquelchMode();
-	BK4819_SetSquelchGlitch();
-	BK4819_SetSquelchNoise(gMainVfo->bIsNarrow);
-	BK4819_SetSquelchRSSI();
-	BK4819_EnableRX();
-	BK4819_SetFilterBandwidth(gMainVfo->bIsNarrow);
-	BK4819_EnableFilter(true);
+	StartReceiver();
 }
 
 // Weather stations' own channels, and what the transmitter isn't made for. From 174 to 240 MHz, with 1.25 m in it, only
@@ -206,21 +212,10 @@ static void TuneNOAA(void)
 	gRadioMode = RADIO_MODE_QUIET;
 	EnableTxAmp(false);
 	BK4819_SetFrequency(gMainVfo->RX.Frequency);
-	if (!gNoaaMode) {
-		BK4819_WriteRegister(0x51, 0x0000);
-	} else {
-		BK4819_WriteRegister(0x51, 0x9400 | gFrequencyBandInfo.CtcssTxGainWide);
-		BK4819_WriteRegister(0x07, 0x152C);
-	}
-	BK4819_SetSquelchMode();
-	BK4819_SetSquelchGlitch();
-	BK4819_SetSquelchNoise(false);
-	BK4819_SetSquelchRSSI();
 	BK4819_EnableScramble(0);
 	BK4819_EnableCompander(false);
-	BK4819_EnableRX();
-	BK4819_SetFilterBandwidth(false);
-	BK4819_EnableFilter(true);
+	StartReceiver();	// weather channels are wide
+	BK4819_ListenForAlert();
 }
 
 // Public
